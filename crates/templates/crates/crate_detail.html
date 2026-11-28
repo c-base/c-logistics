@@ -50,8 +50,10 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
   <h1 class="flex-grow-1 m-0">{{ crate.name }}</h1>
   {% if crate.needs_attention %}<span class="attention">Needs attention</span>{% endif %}
-  {% if crate.code != '0000' %}<a class="btn btn-secondary" href="{% url 'crates:move' crate.code %}">Inhalt umziehen</a>{% endif %}
-  <a class="btn btn-secondary" href="{% url 'crates:update' crate.code %}">Bearbeiten</a>
+  <div class="page-actions">
+    {% if crate.code != '0000' %}<a class="btn btn-secondary" href="{% url 'crates:move' crate.code %}">Inhalt umziehen</a>{% endif %}
+    <a class="btn btn-secondary" href="{% url 'crates:update' crate.code %}">Bearbeiten</a>
+  </div>
 </div>
 {% if crate.attention_note %}<p class="attention-note">{{ crate.attention_note|linebreaksbr }}</p>{% endif %}
 {% if crate.needs_attention and crate.attention_reminded_at %}<p class="muted">Verantwortliche zuletzt per Mail erinnert am {{ crate.attention_reminded_at|date:"SHORT_DATE_FORMAT" }}.</p>{% endif %}
@@ -69,7 +71,8 @@
   </div>
 </div>
 
-<h2>Inhalt</h2>
+<details class="section" id="inhalt" open>
+<summary><h2>Inhalt</h2>{% with n=crate.items.all|length %}{% if n %}<span class="count">{{ n }}</span>{% endif %}{% endwith %}</summary>
 <div class="card transparent">
   <div class="card-body">
     {% if crate.items.all %}
@@ -97,7 +100,9 @@
   </div>
 </div>
 
-<h2>Position hinzufügen</h2>
+</details>
+<details class="section" id="hinzufuegen" open data-phone-closed>
+<summary><h2>Position hinzufügen</h2></summary>
 <form method="post" action="{% url 'crates:item-create' crate.code %}" class="card transparent">
   <div class="card-body">
     {% csrf_token %}
@@ -106,7 +111,9 @@
   </div>
 </form>
 
-<h2 id="fotos">Fotos</h2>
+</details>
+<details class="section" id="fotos" open>
+<summary><h2>Fotos</h2>{% with n=crate.photos.all|length %}{% if n %}<span class="count">{{ n }}</span>{% endif %}{% endwith %}</summary>
 <div class="card transparent">
   <div class="card-body">
     {% if crate.photos.all %}
@@ -153,7 +160,9 @@
   });
 </script>
 
-<h2>Label &amp; NFC-Tag</h2>
+</details>
+<details class="section" id="label" open data-phone-closed>
+<summary><h2>Label &amp; NFC-Tag</h2></summary>
 <div class="card transparent">
   <div class="card-body d-flex flex-wrap gap-3 align-items-start">
     <img class="label-preview" src="{% url 'crates:label' crate.code %}" alt="Label mit QR-Code und ID {{ crate.code }}">
@@ -188,7 +197,9 @@
     </div>
   </div>
 </div>
-<h2>Karte zum Ausdrucken</h2>
+</details>
+<details class="section" id="karte" open data-phone-closed>
+<summary><h2>Karte zum Ausdrucken</h2></summary>
 <div class="card transparent">
   <div class="card-body">
     <p>Alle Angaben, der Inhalt und bis zu vier Fotos auf einer Karte – zum Drucken auf DIN A4 und Ausschneiden.</p>
@@ -198,6 +209,24 @@
     </div>
   </div>
 </div>
+</details>
+<script>
+  // Sections fold: the phone starts with the rarely used ones closed, and every
+  // device remembers what was opened or closed last. A link to #fotos opens its section.
+  (function () {
+    var phone = window.matchMedia('(max-width: 600px)').matches;
+    document.querySelectorAll('details.section').forEach(function (section) {
+      var key = 'section-' + section.id, stored = null;
+      try { stored = localStorage.getItem(key); } catch (error) {}
+      if (location.hash === '#' + section.id) section.open = true;
+      else if (stored) section.open = stored === 'open';
+      else if (phone && section.hasAttribute('data-phone-closed')) section.open = false;
+      section.addEventListener('toggle', function () {
+        try { localStorage.setItem(key, section.open ? 'open' : 'closed'); } catch (error) {}
+      });
+    });
+  })();
+</script>
 <script>
   // Copies the address to the clipboard, e.g. for pasting into an NFC writing app.
   (function () {

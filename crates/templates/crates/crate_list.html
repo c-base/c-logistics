@@ -50,20 +50,20 @@
 <form method="get" action="{% url 'crates:print' %}" class="crate-select">
 {% if object_list %}
   <label class="crate-row pick-all-row mb-2">
-    <span class="pick"><input type="checkbox" id="pick-all"></span>
+    <span class="pick"><input type="checkbox" id="pick-all" class="visually-hidden"><span class="mark"></span></span>
     <span class="muted">alle auswählen</span>
   </label>
 {% endif %}
 {% for crate in object_list %}
   <div class="crate-row mb-2">
     <label class="pick" title="zum Drucken auswählen">
-      <input type="checkbox" name="c" value="{{ crate.code }}" aria-label="{{ crate.code }} {{ crate.name }} zum Drucken auswählen">
+      <input type="checkbox" name="c" value="{{ crate.code }}" aria-label="{{ crate.code }} {{ crate.name }} zum Drucken auswählen" class="visually-hidden"><span class="mark"></span>
     </label>
     <a class="card transparent" href="{{ crate.get_absolute_url }}">
       <div class="card-body">
         <div class="d-flex gap-2">
           <span class="code">{{ crate.code }}</span>
-          <strong class="text-white">{{ crate.name }}</strong>
+          <strong class="text-white crate-name">{{ crate.name }}</strong>
           {% if crate.needs_attention %}<span class="attention ms-auto">Needs attention</span>{% endif %}
         </div>
         {% if crate.attention_note %}<div class="attention-note">{{ crate.attention_note|truncatechars:120 }}</div>{% endif %}
