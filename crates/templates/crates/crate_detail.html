@@ -93,10 +93,10 @@
         <td class="num">{{ item.quantity }} ×</td>
         <td>{{ item.name }}{% if item.note %}<div class="muted">{{ item.note }}</div>{% endif %}</td>
         <td class="num acts">
-          <a href="{% url 'crates:item-update' item.pk %}">ändern</a>
+          <a class="icon-btn" href="{% url 'crates:item-update' item.pk %}" title="ändern" aria-label="{{ item.name }} ändern">{% include "crates/icons/pencil.svg" %}</a>
           <form method="post" action="{% url 'crates:item-delete' item.pk %}"
                 onsubmit="return confirm('„{{ item.name|escapejs }}“ entfernen?')">
-            {% csrf_token %}<button class="btn btn-link">entfernen</button>
+            {% csrf_token %}<button class="icon-btn danger" title="entfernen" aria-label="{{ item.name }} entfernen">{% include "crates/icons/trash.svg" %}</button>
           </form>
         </td>
       </tr>
@@ -133,7 +133,7 @@
         <figcaption>
           <span class="muted">{{ photo.created_at|date:"SHORT_DATE_FORMAT" }}{% if photo.uploaded_by %} · {{ photo.uploaded_by }}{% endif %}</span>
           <form method="post" action="{% url 'crates:photo-delete' crate.code photo.pk %}" onsubmit="return confirm('Foto löschen?')">
-            {% csrf_token %}<button class="btn btn-link">löschen</button>
+            {% csrf_token %}<button class="icon-btn danger" title="Foto löschen" aria-label="Foto löschen">{% include "crates/icons/trash.svg" %}</button>
           </form>
         </figcaption>
       </figure>

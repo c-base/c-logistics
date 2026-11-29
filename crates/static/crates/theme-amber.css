@@ -33,4 +33,6 @@
 [data-cbase-theme="amber"] .tag { background: rgba(0, 0, 0, 0.7); }
 [data-cbase-theme="amber"] .attention { background: #ffe600; color: #000; }
 [data-cbase-theme="amber"] .copy-link:hover,
-[data-cbase-theme="amber"] .copy-link:focus-visible { color: #fff; }
+[data-cbase-theme="amber"] .copy-link:focus-visible,
+[data-cbase-theme="amber"] .icon-btn:not(.danger):hover,
+[data-cbase-theme="amber"] .icon-btn:not(.danger):focus-visible { color: #fff; }
