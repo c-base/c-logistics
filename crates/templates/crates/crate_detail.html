@@ -63,8 +63,7 @@
       <dt class="col-sm-3">ID</dt><dd class="col-sm-9 code">{{ crate.code }}</dd>
       <dt class="col-sm-3">Verantwortlich</dt><dd class="col-sm-9">{{ crate.responsible.all|join:", "|default:"–" }}</dd>
       <dt class="col-sm-3">Lagerort</dt><dd class="col-sm-9">{{ crate.location|default:"–" }}</dd>
-      <dt class="col-sm-3">Größe</dt><dd class="col-sm-9">{{ crate.get_size_display }}{% if crate.height_mm %}, {{ crate.height_mm }} mm hoch{% endif %}</dd>
-      {% if crate.color %}<dt class="col-sm-3">Farbe</dt><dd class="col-sm-9">{{ crate.color }}</dd>{% endif %}
+      <dt class="col-sm-3">Typ</dt><dd class="col-sm-9">{{ crate.crate_type }}</dd>
       {% if crate.tags.all %}<dt class="col-sm-3">Tags</dt><dd class="col-sm-9 tags">{% for tag in crate.tags.all %}<a class="tag" href="{% url 'crates:list' %}?tag={{ tag|urlencode }}" title="alle Crates mit {{ tag }}"><span class="scope">{{ tag.scope }}:</span>{{ tag.value }}</a>{% endfor %}</dd>{% endif %}
     </dl>
     {% if crate.description %}<p class="mt-2 mb-0">{{ crate.description|linebreaksbr }}</p>{% endif %}
@@ -211,18 +210,26 @@
 </div>
 </details>
 <script>
-  // Sections fold: the phone starts with the rarely used ones closed, and every
-  // device remembers what was opened or closed last. A link to #fotos opens its section.
+  // Sections fold: the phone starts with the rarely used ones closed. What was opened
+  // or closed last holds for every crate; the account keeps it (see base.html), so it
+  // also applies in another browser – apart for phone and wide screens. This browser
+  // remembers it as well. A link to #fotos opens its section.
   (function () {
     var phone = window.matchMedia('(max-width: 600px)').matches;
+    var account = window.memberPreferences;
     document.querySelectorAll('details.section').forEach(function (section) {
-      var key = 'section-' + section.id, stored = null;
-      try { stored = localStorage.getItem(key); } catch (error) {}
+      var key = 'section-' + section.id + (phone ? '@phone' : ''), stored = account && account.get(key);
+      if (!stored) try { stored = localStorage.getItem(key); } catch (error) {}
       if (location.hash === '#' + section.id) section.open = true;
       else if (stored) section.open = stored === 'open';
       else if (phone && section.hasAttribute('data-phone-closed')) section.open = false;
-      section.addEventListener('toggle', function () {
-        try { localStorage.setItem(key, section.open ? 'open' : 'closed'); } catch (error) {}
+      // only what the member folds by hand is kept, not the states set above
+      section.querySelector('summary').addEventListener('click', function () {
+        setTimeout(function () {
+          var state = section.open ? 'open' : 'closed';
+          try { localStorage.setItem(key, state); } catch (error) {}
+          if (account) account.set(key, state);
+        }, 0);
       });
     });
   })();

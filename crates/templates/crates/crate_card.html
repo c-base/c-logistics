@@ -35,7 +35,7 @@
       <dl>
         <dt>Verantwortlich</dt><dd>{{ crate.responsible.all|join:", "|default:"–" }}</dd>
         {% if crate.location %}<dt>Lagerort</dt><dd>{{ crate.location }}</dd>{% endif %}
-        <dt>Größe</dt><dd>{{ crate.get_size_display }}{% if crate.height_mm %}, {{ crate.height_mm }} mm hoch{% endif %}{% if crate.color %}, {{ crate.color }}{% endif %}</dd>
+        <dt>Typ</dt><dd>{{ crate.crate_type }}</dd>
       </dl>
       {% if crate.description %}<p class="description">{{ crate.description|linebreaksbr }}</p>{% endif %}
       {% if photos %}{% include "crates/_card_items.html" %}{% endif %}

@@ -187,3 +187,34 @@ class LoginFlowTests(TestCase):
         with mock.patch('members.oidc.get_client', return_value=fake_client()):
             self.client.get(reverse('oidc-callback'))
         self.assertNotIn('_auth_user_id', self.client.session)
+
+
+class PreferenceTests(TestCase):
+    def setUp(self):
+        self.member = Member.objects.create_user('alice', password='pw')
+        self.client.force_login(self.member)
+
+    def set(self, key, value):
+        return self.client.post(reverse('preferences'), {'key': key, 'value': value})
+
+    def test_theme_and_sections_are_kept_with_the_account(self):
+        self.assertEqual(self.set('theme', 'amber').status_code, 200)
+        self.assertEqual(self.set('section-label@phone', 'open').status_code, 200)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.preferences, {'theme': 'amber', 'section-label@phone': 'open'})
+        # every page hands them to the browser
+        page = self.client.get(reverse('crates:list'))
+        self.assertContains(page, '<script id="member-preferences" type="application/json">')
+        self.assertContains(page, '"theme": "amber"')
+
+    def test_unknown_settings_and_values_are_refused(self):
+        for key, value in (('theme', 'pink'), ('section-nix', 'open'), ('is_superuser', 'open'), ('', '')):
+            self.assertEqual(self.set(key, value).status_code, 400)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.preferences, {})
+
+    def test_only_for_logged_in_members_and_only_by_post(self):
+        self.assertEqual(self.client.get(reverse('preferences')).status_code, 405)
+        self.client.logout()
+        self.assertEqual(self.set('theme', 'amber').status_code, 403)
+        self.assertNotContains(self.client.get(reverse('login')), 'member-preferences')

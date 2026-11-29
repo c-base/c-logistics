@@ -4,10 +4,11 @@ from authlib.integrations.base_client import OAuthError
 from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, resolve_url
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from . import oidc
 from .forms import LoginForm
@@ -59,3 +60,15 @@ def oidc_callback(request):
     if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         next_url = resolve_url(settings.LOGIN_REDIRECT_URL)
     return redirect(next_url)
+
+
+@require_POST
+def preferences(request):
+    """Stores one setting of the logged-in member (theme, folded sections): POST key=…&value=…"""
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Nicht angemeldet.'}, status=403)
+    try:
+        request.user.set_preference(request.POST.get('key', ''), request.POST.get('value', ''))
+    except ValueError as error:
+        return JsonResponse({'error': str(error)}, status=400)
+    return JsonResponse({'ok': True})

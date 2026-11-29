@@ -40,7 +40,7 @@
   <p class="meta">{{ crates|length }} Crate{{ crates|length|pluralize:"s" }} · Stand {% now "SHORT_DATE_FORMAT" %}</p>
   <table>
     <thead>
-      <tr><th class="tick"></th><th>ID</th><th>Bezeichnung</th><th>Größe</th><th>Verantwortlich</th><th>Lagerort</th><th>Tags</th></tr>
+      <tr><th class="tick"></th><th>ID</th><th>Bezeichnung</th><th>Typ</th><th>Verantwortlich</th><th>Lagerort</th><th>Tags</th></tr>
     </thead>
     <tbody>
       {% for crate in crates %}
@@ -48,7 +48,7 @@
         <td class="tick"><span></span></td>
         <td class="code">{{ crate.code }}</td>
         <td>{{ crate.name }}{% if crate.needs_attention %}<div class="note">⚠ Needs attention{% if crate.attention_note %}: {{ crate.attention_note }}{% endif %}</div>{% endif %}</td>
-        <td class="small">{{ crate.get_size_display }}{% if crate.height_mm %}<br>{{ crate.height_mm }} mm hoch{% endif %}</td>
+        <td class="small">{{ crate.crate_type }}</td>
         <td class="small">{{ crate.responsible.all|join:", " }}</td>
         <td class="small">{{ crate.location|default:"" }}</td>
         <td class="small">{{ crate.tags.all|join:" " }}</td>

@@ -41,14 +41,20 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   Crates sind in Liste und Detailansicht gekennzeichnet; die Liste lässt sich
   auf sie einschränken. Zum Haken gehört eine Bemerkung, was genau das Problem
   ist. Sie wird gelöscht, sobald der Haken herausgenommen wird.
+- Typ: Jede Crate hat einen Typ aus einer festen Auswahl, der Bezeichnung,
+  Maße und Farbe der Kiste zusammenfasst, z. B. `EUROBOX 600x400x170 grau`.
+  Angelegt sind die drei Euroboxen der c-base (600x400x170, 600x400x320,
+  640x400x420, alle grau) und `CUSTOM` für alles, was in kein Raster passt.
+  Weitere Typen (etwa Postkisten) legt ein Admin unter `/admin/` bei „Typen“
+  an; ein Typ, den noch Crates verwenden, lässt sich nicht löschen.
 - Inhalt umziehen: Auf der Seite einer Crate führt „Inhalt umziehen“ nach
   `/<ID>/move/`. Dort die ID der Ziel-Crate eingeben; die Seite zeigt dann
   nebeneinander, was umzieht und was aus der Ziel-Crate im Tausch zurückkommt.
   Erst der Knopf darunter zieht um. Die beiden Crates tauschen Bezeichnung,
   Beschreibung, Verantwortliche, Lagerort, Tags, „Needs attention“ samt
   Bemerkung, Inhalt und Fotos; es geht nichts verloren, und derselbe Umzug
-  noch einmal macht ihn rückgängig. ID, Grundmaß, Höhe und Farbe bleiben bei
-  der jeweiligen Kiste. `0000` nimmt an keinem Umzug teil.
+  noch einmal macht ihn rückgängig. ID und Typ bleiben bei der jeweiligen
+  Kiste. `0000` nimmt an keinem Umzug teil.
 - Verlauf: Jede Änderung an einer Crate wird mit Zeitpunkt, Member und einer
   kurzen Notiz aufgezeichnet (django-reversion) – Angaben, Positionen, Fotos,
   Tags, Umzüge. Unten auf der Seite der Crate führt „Verlauf“ nach
@@ -162,7 +168,7 @@ Stirnseite der Crate. Deshalb kommt alles standardmäßig zweimal heraus:
 
 Neben dem kleinen Label gibt es unter `/<ID>/card/` eine Karte mit allen
 Angaben für den Farblaser: QR-Code und ID (das Label, groß), Bezeichnung,
-Verantwortliche, Lagerort, Größe, Beschreibung, Inhalt und die bis zu vier
+Verantwortliche, Lagerort, Typ, Beschreibung, Inhalt und die bis zu vier
 neuesten Fotos.
 
 - Format: DIN A5 quer, zwei Karten pro A4-Blatt im Hochformat, oder mit
@@ -281,8 +287,13 @@ Bootstrap-5-Fassung (Bootswatch Cyborg 5.3.8 plus `bootstrap.custom.css`).
   Hintergrund, die Inhaltstabelle und Anpassungen für Smartphones.
 - **Farbvariante „amber“:** „theme: blau“ in der Navigation schaltet auf
   Bernstein auf Schwarz um, in Anlehnung an das c-beam KI-Interface
-  (<https://ai.cbrp3.c-base.org/>), und wieder zurück. Die Wahl merkt sich der
-  Browser, sie gilt also je Gerät. Die Variante gehört zum Theme
+  (<https://ai.cbrp3.c-base.org/>), und wieder zurück. Die Wahl wird am
+  Konto gespeichert und gilt damit in jedem Browser, in dem man angemeldet
+  ist – auch wenn ein QR-Code oder NFC-Tag die Crate woanders öffnet als in
+  der installierten App. Ohne Anmeldung merkt sie sich nur der Browser.
+  Dasselbe gilt für die auf- und zugeklappten Abschnitte der Detailansicht:
+  sie gelten für alle Crates, getrennt für Telefon und breite Bildschirme.
+  Die Variante gehört zum Theme
   (`css/c-base-amber.css`, `js/c-base-theme.js`, `fonts/Orbitron.ttf`);
   `crates/static/crates/theme-amber.css` setzt dazu nur die Farbvariablen aus
   `app.css` neu. Die Druckansichten bleiben, wie sie sind.

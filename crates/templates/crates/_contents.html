@@ -4,8 +4,7 @@
   <dt class="col-sm-4">Verantwortlich</dt><dd class="col-sm-8">{{ side.responsible|join:", "|default:"–" }}</dd>
   <dt class="col-sm-4">Lagerort</dt><dd class="col-sm-8">{{ side.location|default:"–" }}</dd>
   {% if show_box %}
-  <dt class="col-sm-4">Größe</dt><dd class="col-sm-8">{{ side.get_size_display }}{% if side.height_mm %}, {{ side.height_mm }} mm hoch{% endif %}</dd>
-  {% if side.color %}<dt class="col-sm-4">Farbe</dt><dd class="col-sm-8">{{ side.color }}</dd>{% endif %}
+  {% if side.crate_type %}<dt class="col-sm-4">Typ</dt><dd class="col-sm-8">{{ side.crate_type }}</dd>{% endif %}
   {% endif %}
   {% if side.tags %}<dt class="col-sm-4">Tags</dt><dd class="col-sm-8 tags">{% for tag in side.tags %}<span class="tag"><span class="scope">{{ tag.scope }}:</span>{{ tag.value }}</span>{% endfor %}</dd>{% endif %}
   {% if side.needs_attention %}<dt class="col-sm-4">Needs attention</dt><dd class="col-sm-8">{{ side.attention_note|linebreaksbr|default:"ja" }}</dd>{% endif %}

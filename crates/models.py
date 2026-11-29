@@ -89,22 +89,58 @@ class Tag(models.Model):
         return cls.objects.filter(scope=scope, value=value).first()
 
 
-class Crate(models.Model):
-    class Size(models.TextChoices):
-        S600X400 = '600x400', '600 × 400 mm'
-        S400X300 = '400x300', '400 × 300 mm'
-        S300X200 = '300x200', '300 × 200 mm'
-        OTHER = 'other', 'Sonstiges'
+class CrateType(models.Model):
+    """A kind of box: name, outer dimensions and colour, e.g. "EUROBOX 600x400x170 grau".
 
+    The crates only choose one of these; the types themselves are kept in the admin.
+    CUSTOM, without dimensions, stands for everything that fits no type.
+    """
+
+    CUSTOM_NAME = 'CUSTOM'
+
+    name = models.CharField('Bezeichnung', max_length=50, help_text='z. B. EUROBOX oder POSTBOX')
+    length_mm = models.PositiveIntegerField('Länge (mm)', null=True, blank=True)
+    width_mm = models.PositiveIntegerField('Breite (mm)', null=True, blank=True)
+    height_mm = models.PositiveIntegerField('Höhe (mm)', null=True, blank=True)
+    color = models.CharField('Farbe', max_length=50, blank=True)
+
+    class Meta:
+        verbose_name = 'Typ'
+        verbose_name_plural = 'Typen'
+        ordering = ['name', 'length_mm', 'width_mm', 'height_mm', 'color']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['name', 'length_mm', 'width_mm', 'height_mm', 'color'], name='unique_crate_type',
+            ),
+        ]
+
+    def __str__(self):
+        return ' '.join(part for part in (self.name, self.dimensions, self.color) if part)
+
+    @property
+    def dimensions(self):
+        """'600x400x170', leaving out what is not known."""
+        return 'x'.join(str(value) for value in (self.length_mm, self.width_mm, self.height_mm) if value)
+
+    @classmethod
+    def custom(cls):
+        """The type for special cases; created on first use."""
+        return cls.objects.get_or_create(
+            name=cls.CUSTOM_NAME, length_mm=None, width_mm=None, height_mm=None, color='',
+        )[0]
+
+
+class Crate(models.Model):
     code = models.CharField(
         'ID', max_length=CODE_DIGITS, unique=True, editable=False,
         help_text='Fortlaufende Nummer, vierstellig hexadezimal. Steht im NFC-Tag und auf dem Label.',
     )
     name = models.CharField('Bezeichnung', max_length=200)
     description = models.TextField('Beschreibung', blank=True)
-    size = models.CharField('Grundmaß', max_length=10, choices=Size.choices, default=Size.S600X400)
-    height_mm = models.PositiveIntegerField('Höhe (mm)', null=True, blank=True)
-    color = models.CharField('Farbe', max_length=50, blank=True)
+    # Never empty on a saved crate: save() falls back to CUSTOM.
+    crate_type = models.ForeignKey(
+        CrateType, verbose_name='Typ', null=True, on_delete=models.PROTECT, related_name='crates',
+    )
     responsible = models.ManyToManyField(
         settings.AUTH_USER_MODEL, verbose_name='Verantwortliche', related_name='crates',
     )
@@ -149,6 +185,8 @@ class Crate(models.Model):
             self.attention_note = ''
             # a new problem on the same crate may be reported again right away
             self.attention_reminded_at = None
+        if self.crate_type_id is None:
+            self.crate_type = CrateType.custom()
         if self.code:
             return super().save(*args, **kwargs)
         # Two crates created at the same time could draw the same number; retry then.
@@ -169,8 +207,8 @@ class Crate(models.Model):
     def has_contents(self):
         return self.items.exists() or self.photos.exists()
 
-    # What makes up the contents and changes boxes on a move. ID, size, height
-    # and colour belong to the box itself and stay where they are.
+    # What makes up the contents and changes boxes on a move. ID and type
+    # belong to the box itself and stay where they are.
     CONTENT_FIELDS = ('name', 'description', 'location', 'needs_attention', 'attention_note', 'attention_reminded_at')
 
     def swap_contents_with(self, other):
