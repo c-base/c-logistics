@@ -179,6 +179,15 @@ class Crate(models.Model):
             raise OverflowError('Alle vierstelligen Hex-IDs sind vergeben.')
         return format_code(number)
 
+    @property
+    def is_dev_null(self):
+        return self.code == DEV_NULL_CODE
+
+    def delete(self, *args, **kwargs):
+        if self.is_dev_null:
+            raise models.ProtectedError(f'{DEV_NULL_CODE} ist /dev/null und lässt sich nicht löschen.', {self})
+        return super().delete(*args, **kwargs)
+
     def save(self, *args, **kwargs):
         # The note belongs to the flag: once the problem is solved, it is obsolete.
         if not self.needs_attention:

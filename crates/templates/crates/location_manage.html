@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Lagerorte verwalten{% endblock %}
+{% block content %}
+<h1>Lagerorte verwalten</h1>
+<p class="muted">Nur was hier steht, lässt sich an Crates als Lagerort auswählen.</p>
+
+<h2>Neuer Lagerort</h2>
+<form method="post" class="card transparent">
+  <div class="card-body">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add">
+    <div class="location-edit">
+      <input class="form-control" name="name" value="{{ entered.name }}" placeholder="Name, z. B. Lager 2, Regal C" required maxlength="100" autocomplete="off" aria-label="Name des neuen Lagerorts">
+      <input class="form-control" name="description" value="{{ entered.description }}" placeholder="Beschreibung (optional)" autocomplete="off" aria-label="Beschreibung des neuen Lagerorts">
+      <button class="btn btn-primary">Anlegen</button>
+    </div>
+  </div>
+</form>
+
+<h2>Vorhandene Lagerorte</h2>
+{% if locations %}
+<div class="card transparent">
+  <div class="card-body">
+    {% for location in locations %}
+    <div class="tag-row">
+      <form method="post" class="location-edit">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="location" value="{{ location.pk }}">
+        <input class="form-control" name="name" value="{{ location.name }}" required maxlength="100" autocomplete="off" aria-label="Name von {{ location.name }}">
+        <input class="form-control" name="description" value="{{ location.description }}" placeholder="Beschreibung (optional)" autocomplete="off" aria-label="Beschreibung von {{ location.name }}">
+        <button class="btn btn-secondary">Speichern</button>
+      </form>
+      <span class="muted">{{ location.crate_count }} Crate{{ location.crate_count|pluralize:"s" }}</span>
+      <form method="post" onsubmit="return confirm('Lagerort „{{ location.name|escapejs }}“ löschen?{% if location.crate_count %} {{ location.crate_count }} Crate{{ location.crate_count|pluralize:"s" }} {{ location.crate_count|pluralize:"hat,haben" }} dann keinen Lagerort mehr.{% endif %}')">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="location" value="{{ location.pk }}">
+        <button class="icon-btn danger" title="Lagerort löschen" aria-label="Lagerort {{ location.name }} löschen">{% include "crates/icons/trash.svg" %}</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<p class="muted">Noch keine Lagerorte.</p>
+{% endif %}
+{% endblock %}

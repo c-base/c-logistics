@@ -103,6 +103,10 @@ a.tag:hover { border-color: var(--cl-accent); text-decoration: none; }
 .tag-edit { display: flex; gap: 0.5rem; flex: 1 1 16rem; min-width: 0; max-width: 30rem; }
 .tag-edit input { flex: 1 1 auto; min-width: 0; }
 .tag-edit .btn { flex: none; }
+/* Managing locations: name and description side by side, stacked on the phone */
+.location-edit { display: flex; flex-wrap: wrap; gap: 0.5rem; flex: 1 1 24rem; min-width: 0; }
+.location-edit input { flex: 1 1 12rem; min-width: 0; }
+.location-edit .btn { flex: none; }
 .tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding: 0.35rem 0; }
 .tag-row + .tag-row { border-top: 1px solid var(--cl-line); }
 .tag-row .btn-link { padding: 0; }

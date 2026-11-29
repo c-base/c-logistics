@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core import mail
 from django.core.management import call_command
+from django.db.models import ProtectedError
 from django.utils import timezone
 from unittest import mock
 import csv
@@ -21,7 +22,7 @@ from reversion.models import Revision
 
 from .history import revisions_of
 from .labels import FONTS, labels_ql_raster, nfc_logo, public_url, render_label
-from .models import Crate, CrateType, Item, Photo, Tag, format_code
+from .models import Crate, CrateType, Item, Location, Photo, Tag, format_code
 
 
 def box(height=320, color='grau'):
@@ -323,6 +324,65 @@ class CrateTests(TestCase):
         self.assertContains(self.manage(action='delete', tag=one.pk), 'transport:lkw gelöscht.')
         self.assertEqual([str(tag) for tag in self.crate.tags.all()], ['eva:40c3'])
         self.assertEqual(self.client.post(url, {'action': 'delete', 'tag': one.pk}).status_code, 404)
+
+    def test_managers_add_change_and_delete_locations(self):
+        url = reverse('crates:locations')
+
+        def manage(**data):
+            return self.client.post(url, data, follow=True)
+
+        # managers only: no link, no access
+        self.assertNotContains(self.client.get(reverse('crates:list')), f'href="{url}"')
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.post(url, {'action': 'add', 'name': 'Keller'}).status_code, 403)
+        self.assertEqual(Location.objects.count(), 0)
+        self.make_manager()
+        self.assertContains(self.client.get(reverse('crates:list')), f'href="{url}"')
+        self.assertContains(self.client.get(url), 'Noch keine Lagerorte.')
+
+        self.assertContains(manage(action='add', name='  Lager 2,  Regal C ', description='hinten links'), 'Angelegt: Lager 2, Regal C.')
+        shelf = Location.objects.get()
+        self.assertEqual((shelf.name, shelf.description), ('Lager 2, Regal C', 'hinten links'))
+        # the same name again, also spelled differently, and an empty one are refused; the input stays
+        response = manage(action='add', name='lager 2, regal c', description='vorn')
+        self.assertContains(response, 'Lager 2, Regal C gibt es schon.')
+        self.assertContains(response, 'value="vorn"')
+        self.assertContains(manage(action='add', name='  '), 'Bitte einen Namen angeben.')
+        self.assertEqual(Location.objects.count(), 1)
+
+        # the crate form offers it, and the crate keeps it when it is renamed
+        self.assertContains(self.client.get(reverse('crates:create')), 'Lager 2, Regal C')
+        self.crate.location = shelf
+        self.crate.save()
+        self.assertContains(self.client.get(url), '1 Crate</span>')
+        response = manage(action='update', location=shelf.pk, name='Keller', description='')
+        self.assertContains(response, 'Lager 2, Regal C heißt jetzt Keller.')
+        self.assertEqual(Crate.objects.get(pk=self.crate.pk).location.name, 'Keller')
+        other = Location.objects.create(name='Dach')
+        self.assertContains(manage(action='update', location=other.pk, name='KELLER'), 'Keller gibt es schon.')
+        self.assertEqual(Location.objects.get(pk=other.pk).name, 'Dach')
+
+        # deleting leaves the crate without a location
+        self.assertContains(manage(action='delete', location=shelf.pk), 'Keller gelöscht.')
+        self.assertIsNone(Crate.objects.get(pk=self.crate.pk).location)
+        self.assertEqual(self.client.post(url, {'action': 'delete', 'location': shelf.pk}).status_code, 404)
+
+    def test_dev_null_cannot_be_deleted(self):
+        dev_null = Crate.objects.get(code='0000')
+        url = reverse('crates:delete', args=['0000'])
+        # no link in the form, and neither the question nor the deletion behind the address
+        self.assertNotContains(self.client.get(reverse('crates:update', args=['0000'])), url)
+        self.assertContains(self.client.get(reverse('crates:update', args=[self.crate.code])), reverse('crates:delete', args=[self.crate.code]))
+        for response in (self.client.get(url, follow=True), self.client.post(url, follow=True)):
+            self.assertRedirects(response, dev_null.get_absolute_url())
+            self.assertContains(response, 'lässt sich nicht löschen')
+        # the model refuses as well, for the admin and the shell
+        with self.assertRaises(ProtectedError):
+            dev_null.delete()
+        self.assertTrue(Crate.objects.filter(code='0000').exists())
+        self.client.force_login(get_user_model().objects.create_superuser('root'))
+        self.assertEqual(self.client.get(reverse('admin:crates_crate_delete', args=[dev_null.pk])).status_code, 403)
+        self.assertEqual(self.client.get(reverse('admin:crates_crate_delete', args=[self.crate.pk])).status_code, 200)
 
     def test_list_filters_by_tag(self):
         self.tag(self.crate, 'eva:40c3 transport:1')

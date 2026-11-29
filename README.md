@@ -105,7 +105,12 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
 - Mit `format=md` (Verweis „Markdown“) kommt die Packliste als Markdown-Datei
   mit einer Checkliste zum Abhaken (`- [ ]`), etwa für Wiki, Pad oder Issue;
   die ID verweist auf die Crate.
-- Lagerorte sind optional, solange es noch keine beschrifteten Lagerflächen gibt.
+- Lagerorte sind optional. Die Auswahl pflegen Manager unter „lagerorte“ in
+  der Navigation (`/locations/`): anlegen, Name und Beschreibung ändern,
+  löschen. Beim Löschen stehen die Crates dort danach ohne Lagerort da. Im
+  Admin geht dasselbe unter „Lagerorte“.
+- Die Crate `0000` (/dev/null) lässt sich nicht löschen – weder über die
+  Oberfläche noch im Admin.
 
 ## Labels
 
