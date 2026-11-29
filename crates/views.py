@@ -72,7 +72,7 @@ def filtered_crates(request):
     """The crates of the list with search and filters from the address, ordered by ID."""
     qs = (
         Crate.objects.select_related('location', 'crate_type')
-        .prefetch_related('responsible', 'tags')
+        .prefetch_related('responsible', 'tags', 'photos')
         .annotate(item_count=Count('items', distinct=True))
         .order_by('code')
     )
