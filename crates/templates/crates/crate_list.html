@@ -60,7 +60,8 @@
       <input type="checkbox" name="c" value="{{ crate.code }}" aria-label="{{ crate.code }} {{ crate.name }} zum Drucken auswählen" class="visually-hidden"><span class="mark"></span>
     </label>
     <a class="card transparent" href="{{ crate.get_absolute_url }}">
-      <div class="card-body">
+      <div class="card-body{% if crate.photos.all %} with-thumbs{% endif %}">
+        <div class="row-facts">
         <div class="d-flex gap-2">
           <span class="code">{{ crate.code }}</span>
           <strong class="text-white crate-name">{{ crate.name }}</strong>
@@ -73,6 +74,11 @@
           {% if crate.location %}· {{ crate.location }}{% endif %}
         </div>
         {% if crate.tags.all %}<div class="tags">{% for tag in crate.tags.all %}<span class="tag"><span class="scope">{{ tag.scope }}:</span>{{ tag.value }}</span>{% endfor %}</div>{% endif %}
+        </div>
+        {% if crate.photos.all %}
+        {# Wide screens only: the newest photos on the right, as tall as the row – see app.css #}
+        <div class="row-thumbs" aria-hidden="true"><div>{% for photo in crate.photos.all|slice:":3" %}<img src="{% url 'crates:photo-thumbnail' crate.code photo.pk %}" loading="lazy" alt="">{% endfor %}</div></div>
+        {% endif %}
       </div>
     </a>
   </div>

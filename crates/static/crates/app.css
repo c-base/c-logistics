@@ -171,6 +171,16 @@ p.attention-note { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px sol
   .overview-photos a:hover img { border-color: var(--cl-primary); }
 }
 
+/* The same in the list: thumbnails of the newest photos at the right end of a row */
+.row-thumbs { display: none; }
+@media (min-width: 768px) {
+  .with-thumbs { display: flex; gap: 1rem; }
+  .row-facts { flex: 1 1 auto; min-width: 0; }
+  .row-thumbs { display: block; position: relative; flex: 0 0 16rem; }
+  .row-thumbs > div { position: absolute; inset: -0.4rem 0; display: flex; flex-flow: row-reverse wrap; align-content: flex-start; gap: 0.4rem; overflow: hidden; }
+  .row-thumbs img { display: block; flex: none; height: 100%; width: auto; border: 1px solid var(--cl-line); background: #000; }
+}
+
 /* Buttons next to the heading of the detail view */
 .page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
