@@ -16,7 +16,11 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   liest sie zur Kontrolle zurück und bietet erst danach „Tag sperren
   (endgültig)“ an. Vor dem Sperren wird der Tag noch einmal gelesen: Es muss
   derselbe Tag sein und genau die URL der Crate tragen. Sperren ist nicht
-  umkehrbar und nur möglich, wenn `PUBLIC_BASE_URL` gesetzt ist. Das Ganze
+  umkehrbar und nur möglich, wenn `PUBLIC_BASE_URL` gesetzt ist; die
+  Rückfrage dazu kommt je Gerät nur einmal. Vom ersten Tippen auf
+  „beschreiben“ bis „Fertig“ bleibt die Seite im Lesemodus: Jeder Tag, der ans
+  Telefon gehalten wird, wird geprüft und gemeldet, statt dass Android seine
+  Adresse öffnet und die Seite neu lädt. Das Ganze
   läuft im Browser über Web NFC und geht deshalb nur mit Chrome auf Android
   über HTTPS (auch in der installierten App); überall sonst bleibt der Knopf
   zum Kopieren der Adresse für eine NFC-App. Die Beschränkung auf Manager
