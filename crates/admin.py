@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.db.models import Count
 from reversion.admin import VersionAdmin
 
-from .models import Crate, Item, Location, Photo, Tag
+from .models import Crate, CrateType, Item, Location, Photo, Tag
 
 
 class ItemInline(admin.TabularInline):
@@ -12,8 +12,8 @@ class ItemInline(admin.TabularInline):
 
 @admin.register(Crate)
 class CrateAdmin(VersionAdmin):
-    list_display = ['name', 'code', 'size', 'location', 'needs_attention', 'updated_at']
-    list_filter = ['needs_attention', 'tags', 'size', 'location', 'responsible']
+    list_display = ['name', 'code', 'crate_type', 'location', 'needs_attention', 'updated_at']
+    list_filter = ['needs_attention', 'tags', 'crate_type', 'location', 'responsible']
     search_fields = ['name', 'code', 'description', 'items__name']
     readonly_fields = ['code', 'attention_reminded_at']
     filter_horizontal = ['responsible', 'tags']
@@ -21,6 +21,19 @@ class CrateAdmin(VersionAdmin):
 
 
 admin.site.register(Location)
+
+
+@admin.register(CrateType)
+class CrateTypeAdmin(admin.ModelAdmin):
+    list_display = ['__str__', 'name', 'length_mm', 'width_mm', 'height_mm', 'color', 'crate_count']
+    list_filter = ['name', 'color']
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(crate_count=Count('crates'))
+
+    @admin.display(description='Crates', ordering='crate_count')
+    def crate_count(self, crate_type):
+        return crate_type.crate_count
 
 
 @admin.register(Tag)

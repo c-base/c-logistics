@@ -71,7 +71,7 @@ def selected_tags(request):
 def filtered_crates(request):
     """The crates of the list with search and filters from the address, ordered by ID."""
     qs = (
-        Crate.objects.select_related('location')
+        Crate.objects.select_related('location', 'crate_type')
         .prefetch_related('responsible', 'tags')
         .annotate(item_count=Count('items', distinct=True))
         .order_by('code')
@@ -307,7 +307,7 @@ class PackListView(LoginRequiredMixin, generic.View):
         tags = selected_tags(request)
         if request.GET.getlist('c'):
             crates = Crate.objects.filter(pk__in=[crate.pk for crate in selected_crates(request)])
-            crates = crates.select_related('location').prefetch_related('responsible', 'tags')
+            crates = crates.select_related('location', 'crate_type').prefetch_related('responsible', 'tags')
             crates = list(crates.annotate(item_count=Count('items', distinct=True)).order_by('code'))
             tags = []
         else:
@@ -352,7 +352,7 @@ class PackListView(LoginRequiredMixin, generic.View):
             f'{len(crates)} Crate{"s" if len(crates) != 1 else ""} · Stand {date_format(timezone.localdate(), "SHORT_DATE_FORMAT")}', '',
         ]
         for crate in crates:
-            details = [crate.get_size_display() + (f', {crate.height_mm} mm hoch' if crate.height_mm else '')]
+            details = [text(crate.crate_type)]
             details.append(text(', '.join(str(member) for member in crate.responsible.all())))
             if crate.location:
                 details.append(text(crate.location))
@@ -372,12 +372,12 @@ class PackListView(LoginRequiredMixin, generic.View):
         response.write('\ufeff')
         writer = csv.writer(response, delimiter=';')
         writer.writerow([
-            'ID', 'Bezeichnung', 'Grundmaß', 'Höhe (mm)', 'Farbe', 'Verantwortliche', 'Lagerort', 'Tags',
+            'ID', 'Bezeichnung', 'Typ', 'Verantwortliche', 'Lagerort', 'Tags',
             'Needs attention', 'Bemerkung', 'Positionen', 'Adresse',
         ])
         for crate in crates:
             writer.writerow([_csv_cell(value) for value in (
-                crate.code, crate.name, crate.get_size_display(), crate.height_mm or '', crate.color,
+                crate.code, crate.name, crate.crate_type,
                 ', '.join(str(member) for member in crate.responsible.all()), crate.location or '',
                 ' '.join(str(tag) for tag in crate.tags.all()),
                 'ja' if crate.needs_attention else '', crate.attention_note, crate.item_count,

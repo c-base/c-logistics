@@ -18,11 +18,11 @@ from reversion.models import Revision, Version
 
 from members.models import Member
 
-from .models import Crate, Item, Location, Photo, Tag
+from .models import Crate, CrateType, Item, Location, Photo, Tag
 
 BASELINE_COMMENT = 'Ausgangsstand'
 # What restoring sets on the crate itself; relations, items and photos come on top.
-RESTORED_FIELDS = ('name', 'description', 'size', 'height_mm', 'color', 'needs_attention', 'attention_note')
+RESTORED_FIELDS = ('name', 'description', 'needs_attention', 'attention_note')
 
 
 def revisions_of(crate):
@@ -100,7 +100,7 @@ class Contents:
         self.code = self.crate.code
 
     def __getattr__(self, name):
-        # name, description, size … are read from the crate
+        # name, description, type … are read from the crate
         if name == 'crate':
             raise AttributeError(name)
         return getattr(self.crate, name)
@@ -148,6 +148,8 @@ class Contents:
         if recorded is None:
             return None
         copy = Crate(code=crate.code, **{name: recorded[name] for name in RESTORED_FIELDS if name in recorded})
+        # States from before the types existed, or with a type deleted since, have none.
+        copy.crate_type = CrateType.objects.filter(pk=recorded.get('crate_type_id')).first()
         # members, tags and locations that no longer exist drop out
         return cls(
             crate=copy,
@@ -167,6 +169,9 @@ def restore(crate, contents, user):
         for name in RESTORED_FIELDS:
             setattr(crate, name, getattr(contents.crate, name))
         crate.location = contents.location
+        # without a recorded type the crate keeps the one it has
+        if contents.crate.crate_type is not None:
+            crate.crate_type = contents.crate.crate_type
         crate.save()
         crate.responsible.set(contents.responsible or [Member.unknown()])
         crate.tags.set(contents.tags)

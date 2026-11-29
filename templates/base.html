@@ -15,6 +15,41 @@
   <link href="{% static 'crates/theme-amber.css' %}" rel="stylesheet">
   {# Colour variant: in the head and without defer, so the page does not flash blue first. The choice is per device. #}
   <script src="{% static 'c-base-bootstrap/js/c-base-theme.js' %}"></script>
+  {% if user.is_authenticated %}
+  {# Settings follow the account: what is stored there wins over what this browser remembers. #}
+  {{ user.preferences|json_script:"member-preferences" }}
+  <script>
+    window.memberPreferences = (function () {
+      var stored = JSON.parse(document.getElementById('member-preferences').textContent);
+      var root = document.documentElement, KEY = 'c-base-theme';
+      function save(key, value) {
+        if (stored[key] === value) return;
+        stored[key] = value;
+        var body = new URLSearchParams();
+        body.append('key', key);
+        body.append('value', value);
+        fetch('{% url "preferences" %}', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'X-CSRFToken': '{{ csrf_token }}' }, body: body })
+          .catch(function () {});
+      }
+      var here = null;
+      try { here = localStorage.getItem(KEY); } catch (error) {}
+      if (stored.theme) {
+        if (stored.theme === 'amber') root.setAttribute('data-cbase-theme', 'amber');
+        else root.removeAttribute('data-cbase-theme');
+        try { localStorage.setItem(KEY, stored.theme); } catch (error) {}
+      } else if (here === 'amber' || here === 'default') {
+        // chosen before the account kept it: hand it over once
+        save('theme', here);
+      }
+      // registered after the switch in c-base-theme.js, so the new variant is set by now
+      document.addEventListener('click', function (event) {
+        if (!event.target.closest || !event.target.closest('[data-cbase-theme-toggle]')) return;
+        save('theme', root.getAttribute('data-cbase-theme') === 'amber' ? 'amber' : 'default');
+      });
+      return { get: function (key) { return stored[key] || null; }, set: save };
+    })();
+  </script>
+  {% endif %}
 </head>
 <body>
 <nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top">

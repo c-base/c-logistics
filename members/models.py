@@ -22,6 +22,16 @@ class Member(AbstractUser):
         help_text='Unveränderliche Kennung des Kontos beim Identity Provider.',
     )
 
+    # What a member has set up for themselves; it follows the account into every
+    # browser, so a crate opened from a QR code looks like the installed app.
+    SECTIONS = ('inhalt', 'hinzufuegen', 'fotos', 'label', 'karte')
+    PREFERENCES = {
+        'theme': ('default', 'amber'),
+        # sections of the detail view, kept apart for phone and wide screens
+        **{f'section-{name}{suffix}': ('open', 'closed') for name in SECTIONS for suffix in ('', '@phone')},
+    }
+    preferences = models.JSONField('Einstellungen', default=dict, blank=True, editable=False)
+
     class Meta:
         verbose_name = 'Member'
         verbose_name_plural = 'Member'
@@ -29,6 +39,14 @@ class Member(AbstractUser):
 
     def __str__(self):
         return self.get_full_name() or self.username
+
+    def set_preference(self, key, value):
+        """Stores one setting. Raises ValueError for a setting or value that does not exist."""
+        if value not in self.PREFERENCES.get(key, ()):
+            raise ValueError(f'Unbekannte Einstellung: {key}={value}')
+        if self.preferences.get(key) != value:
+            self.preferences = {**self.preferences, key: value}
+            self.save(update_fields=['preferences'])
 
     @classmethod
     def unknown(cls):

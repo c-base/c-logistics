@@ -21,7 +21,12 @@ from reversion.models import Revision
 
 from .history import revisions_of
 from .labels import FONTS, labels_ql_raster, nfc_logo, public_url, render_label
-from .models import Crate, Item, Photo, Tag, format_code
+from .models import Crate, CrateType, Item, Photo, Tag, format_code
+
+
+def box(height=320, color='grau'):
+    """A Eurobox type of the given height and colour."""
+    return CrateType.objects.get_or_create(name='EUROBOX', length_mm=600, width_mm=400, height_mm=height, color=color)[0]
 
 
 # Independent of a local .env.
@@ -48,7 +53,7 @@ class CrateTests(TestCase):
         # no link, no form, no creating
         self.assertNotContains(self.client.get(reverse('crates:list')), f'href="{url}"')
         self.assertEqual(self.client.get(url).status_code, 403)
-        self.assertEqual(self.client.post(url, {'name': 'Heimlich', 'size': '400x300'}).status_code, 403)
+        self.assertEqual(self.client.post(url, {'name': 'Heimlich', 'crate_type': box().pk}).status_code, 403)
         self.assertFalse(Crate.objects.filter(name='Heimlich').exists())
         # every member may still edit
         self.assertEqual(self.client.get(reverse('crates:update', args=[self.crate.code])).status_code, 200)
@@ -135,7 +140,7 @@ class CrateTests(TestCase):
     def test_create_crate_with_multiple_responsible(self):
         self.make_manager()
         response = self.client.post(reverse('crates:create'), {
-            'name': 'Lötkram', 'size': '400x300',
+            'name': 'Lötkram', 'crate_type': box().pk,
             'responsible': [self.member.pk, self.other.pk],
         })
         crate = Crate.objects.get(name='Lötkram')
@@ -144,7 +149,7 @@ class CrateTests(TestCase):
 
     def test_crate_without_responsible_member_belongs_to_unbecannt(self):
         self.make_manager()
-        self.client.post(reverse('crates:create'), {'name': 'Herrenlos', 'size': '400x300'})
+        self.client.post(reverse('crates:create'), {'name': 'Herrenlos', 'crate_type': box().pk})
         crate = Crate.objects.get(name='Herrenlos')
         self.assertEqual([member.username for member in crate.responsible.all()], ['unbecannt'])
         self.assertContains(self.client.get(crate.get_absolute_url()), 'unbecannt')
@@ -152,12 +157,12 @@ class CrateTests(TestCase):
     def test_unbecannt_goes_away_as_soon_as_a_member_is_responsible(self):
         self.make_manager()
         unknown = get_user_model().unknown()
-        data = {'name': 'Gefunden', 'size': '400x300', 'responsible': [unknown.pk, self.member.pk]}
+        data = {'name': 'Gefunden', 'crate_type': box().pk, 'responsible': [unknown.pk, self.member.pk]}
         self.client.post(reverse('crates:create'), data)
         crate = Crate.objects.get(name='Gefunden')
         self.assertEqual(list(crate.responsible.all()), [self.member])
         # … and comes back when the last member is removed
-        self.client.post(reverse('crates:update', args=[crate.code]), {'name': 'Gefunden', 'size': '400x300'})
+        self.client.post(reverse('crates:update', args=[crate.code]), {'name': 'Gefunden', 'crate_type': box().pk})
         self.assertEqual(list(crate.responsible.all()), [unknown])
 
     def test_unbecannt_is_a_placeholder_that_cannot_log_in_and_heads_the_list(self):
@@ -179,7 +184,7 @@ class CrateTests(TestCase):
         self.make_manager()
         response = self.client.get(reverse('crates:create'))
         self.assertEqual(self.shown_members(response), ['unbecannt', 'alice'])
-        self.assertNotContains(response, f'value="{self.other.pk}"')
+        self.assertNotContains(response, f'name="responsible" value="{self.other.pk}"')
         self.assertContains(response, f'data-search-url="{reverse("crates:member-search")}"')
         # on someone else's crate its responsible members are shown as well
         response = self.client.get(reverse('crates:update', args=[self.other_crate.code]))
@@ -235,7 +240,7 @@ class CrateTests(TestCase):
         # the reserved member can be chosen and is marked in search and form
         found = self.client.get(reverse('crates:member-search'), {'q': 'dav'}).json()['results']
         self.assertEqual([member['label'] for member in found], ['dave (noch nie angemeldet)'])
-        data = {'name': 'Für Dave', 'size': '400x300', 'responsible': [dave.pk]}
+        data = {'name': 'Für Dave', 'crate_type': box().pk, 'responsible': [dave.pk]}
         self.client.post(reverse('crates:create'), data)
         crate = Crate.objects.get(name='Für Dave')
         self.assertEqual(list(crate.responsible.all()), [dave])
@@ -249,7 +254,7 @@ class CrateTests(TestCase):
         """Saves the crate through the form with exactly these tags."""
         responsible = list(crate.responsible.values_list('pk', flat=True))
         tags = [tag.pk for tag in self.make_tags(names)]
-        data = {'name': crate.name, 'size': crate.size, 'responsible': responsible, 'tags': tags}
+        data = {'name': crate.name, 'crate_type': crate.crate_type_id, 'responsible': responsible, 'tags': tags}
         return self.client.post(reverse('crates:update', args=[crate.code]), data)
 
     def listed(self, **query):
@@ -266,7 +271,7 @@ class CrateTests(TestCase):
         self.assertContains(response, f'href="{reverse("crates:list")}?tag=transport%3A1"')
         self.assertContains(self.client.get(reverse('crates:list')), '<span class="scope">eva:</span>40c3')
         # the form creates no new tag
-        data = {'name': self.crate.name, 'size': self.crate.size, 'tags': [9999]}
+        data = {'name': self.crate.name, 'crate_type': self.crate.crate_type_id, 'tags': [9999]}
         response = self.client.post(reverse('crates:update', args=[self.crate.code]), data)
         self.assertContains(response, 'field-error')
         self.assertEqual(Tag.objects.count(), 3)
@@ -430,17 +435,17 @@ class CrateTests(TestCase):
         rows = list(csv.reader(io.StringIO(text.lstrip('\ufeff')), delimiter=';'))
         self.assertEqual(len(rows), 3)
         self.assertEqual(rows[1], [
-            '0001', "'=SUMME(A1)", '600 × 400 mm', '', '', 'alice', '', 'eva:40c3 transport:1',
+            '0001', "'=SUMME(A1)", 'CUSTOM', 'alice', '', 'eva:40c3 transport:1',
             'ja', 'zu; voll', '1', 'https://crates.c-base.org/0001',
         ])
-        self.assertEqual(rows[2][5:9], ['bob', '', 'eva:40c3 transport:1', ''])
+        self.assertEqual(rows[2][3:7], ['bob', '', 'eva:40c3 transport:1', ''])
         response = self.client.get(reverse('crates:print'), {'what': 'packlist-csv', 'c': ['0002']}, follow=True)
         self.assertIn('filename="crates-liste.csv"', response['Content-Disposition'])
 
     @override_settings(PUBLIC_BASE_URL='https://crates.c-base.org')
     def test_packlist_as_markdown(self):
         self.bulk([self.crate, self.other_crate], 'eva:40c3')
-        self.crate.name, self.crate.height_mm = 'Kabel *2* [neu]', 220
+        self.crate.name, self.crate.crate_type = 'Kabel *2* [neu]', box(170)
         self.crate.needs_attention, self.crate.attention_note = True, 'Deckel fehlt\nund zu voll'
         self.crate.save()
         response = self.client.get(reverse('crates:packlist'), {'tag': 'eva:40c3', 'format': 'md'})
@@ -450,9 +455,9 @@ class CrateTests(TestCase):
         self.assertEqual(lines[0], '# Packliste eva:40c3')
         self.assertRegex(lines[2], r'^2 Crates · Stand \d\d\.\d\d\.\d{4}$')
         self.assertEqual(lines[4:], [
-            '- [ ] **[0001](https://crates.c-base.org/0001)** Kabel \\*2\\* \\[neu\\] – 600 × 400 mm, 220 mm hoch · alice · `eva:40c3`',
+            '- [ ] **[0001](https://crates.c-base.org/0001)** Kabel \\*2\\* \\[neu\\] – EUROBOX 600x400x170 grau · alice · `eva:40c3`',
             '  - ⚠ Needs attention: Deckel fehlt und zu voll',
-            '- [ ] **[0002](https://crates.c-base.org/0002)** Werkzeug – 600 × 400 mm · bob · `eva:40c3`',
+            '- [ ] **[0002](https://crates.c-base.org/0002)** Werkzeug – CUSTOM · bob · `eva:40c3`',
         ])
         self.assertContains(self.client.get(reverse('crates:packlist'), {'tag': 'eva:40c3'}), 'href="?tag=eva%3A40c3&amp;format=md"')
         response = self.client.get(reverse('crates:print'), {'what': 'packlist-md', 'c': ['0002']}, follow=True)
@@ -464,7 +469,7 @@ class CrateTests(TestCase):
     def test_needs_attention_is_set_in_the_form_shown_and_filterable(self):
         other = Crate.objects.create(name='Unauffällig')
         self.assertNotContains(self.client.get(self.crate.get_absolute_url()), 'class="attention"')
-        data = {'name': self.crate.name, 'size': self.crate.size, 'needs_attention': 'on'}
+        data = {'name': self.crate.name, 'crate_type': self.crate.crate_type_id, 'needs_attention': 'on'}
         self.client.post(reverse('crates:update', args=[self.crate.code]), data)
         self.crate.refresh_from_db()
         self.assertTrue(self.crate.needs_attention)
@@ -482,7 +487,7 @@ class CrateTests(TestCase):
 
     def test_attention_note_says_what_the_problem_is_and_goes_away_with_the_flag(self):
         url = reverse('crates:update', args=[self.crate.code])
-        data = {'name': self.crate.name, 'size': self.crate.size, 'attention_note': 'Deckel geht nicht mehr zu'}
+        data = {'name': self.crate.name, 'crate_type': self.crate.crate_type_id, 'attention_note': 'Deckel geht nicht mehr zu'}
         self.client.post(url, {**data, 'needs_attention': 'on'})
         self.crate.refresh_from_db()
         self.assertEqual(self.crate.attention_note, 'Deckel geht nicht mehr zu')
@@ -621,6 +626,52 @@ class CrateTests(TestCase):
         self.assertEqual(face.spec['file'], 'BaiJamjuree-Bold.ttf')
         self.assertEqual(face.code_face.spec['file'], 'Orbitron.ttf')
         self.assertIs(_Typeface('orbitron').code_face.spec, _Typeface('orbitron').spec)
+
+
+class CrateTypeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.member = get_user_model().objects.create_user('alice', password='pw')
+        cls.member.groups.add(Group.objects.get(name='Manager'))
+
+    def setUp(self):
+        self.client.force_login(self.member)
+
+    def test_type_reads_as_name_dimensions_and_colour(self):
+        self.assertEqual(str(box(170)), 'EUROBOX 600x400x170 grau')
+        self.assertEqual(str(CrateType.custom()), 'CUSTOM')
+        self.assertEqual(str(CrateType(name='POSTBOX', length_mm=500, width_mm=300, color='gelb')), 'POSTBOX 500x300 gelb')
+
+    def test_the_types_of_c_base_and_custom_exist_from_the_start(self):
+        self.assertEqual(
+            [str(kind) for kind in CrateType.objects.all()],
+            ['CUSTOM', 'EUROBOX 600x400x170 grau', 'EUROBOX 600x400x320 grau', 'EUROBOX 640x400x420 grau'],
+        )
+
+    def test_crate_without_type_becomes_custom(self):
+        crate = Crate.objects.create(name='Sonderling')
+        self.assertEqual(crate.crate_type, CrateType.custom())
+        self.assertEqual(CrateType.objects.filter(name='CUSTOM').count(), 1)
+
+    def test_form_offers_the_types_and_requires_one(self):
+        page = self.client.get(reverse('crates:create'))
+        self.assertContains(page, 'EUROBOX 640x400x420 grau</option>')
+        self.assertContains(page, 'CUSTOM</option>')
+        self.assertNotContains(page, 'name="height_mm"')
+        response = self.client.post(reverse('crates:create'), {'name': 'Ohne Typ'})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Crate.objects.filter(name='Ohne Typ').exists())
+
+    def test_type_is_shown_on_crate_card_and_packlist(self):
+        crate = Crate.objects.create(name='Kabel', crate_type=box(170))
+        for url in (crate.get_absolute_url(), reverse('crates:card', args=[crate.code]), reverse('crates:packlist')):
+            self.assertContains(self.client.get(url), 'EUROBOX 600x400x170 grau')
+
+    def test_type_in_use_cannot_be_deleted(self):
+        from django.db.models import ProtectedError
+        Crate.objects.create(name='Kabel', crate_type=box(170))
+        with self.assertRaises(ProtectedError):
+            box(170).delete()
 
 
 def photo_upload(size=(3000, 2000), name='IMG_0001.jpg', orientation=None):
@@ -822,14 +873,14 @@ class PhotoTests(TestCase):
         """self.crate with cables and a photo, and a second crate with dust and a photo."""
         self.bob = get_user_model().objects.create_user('bob', password='pw')
         self.tag, self.old_tag = Tag.objects.create(scope='eva', value='40c3'), Tag.objects.create(scope='transport', value='1')
-        self.crate.description, self.crate.color = 'Alles mit Stecker', 'blau'
+        self.crate.description, self.crate.crate_type = 'Alles mit Stecker', box(170, 'blau')
         self.crate.needs_attention, self.crate.attention_note = True, 'Deckel fehlt'
         self.crate.save()
         self.crate.responsible.set([self.member, self.bob])
         self.crate.tags.add(self.tag)
         Item.objects.create(crate=self.crate, name='HDMI-Kabel', quantity=4)
         self.client.post(self.upload_url, {'images': photo_upload(size=(200, 100))})
-        target = Crate.objects.create(name='Altlast', description='weg damit', color='rot', size='300x200')
+        target = Crate.objects.create(name='Altlast', description='weg damit', crate_type=box(320, 'rot'))
         target.responsible.add(self.bob)
         target.tags.add(self.old_tag)
         Item.objects.create(crate=target, name='Staub', quantity=1)
@@ -859,11 +910,11 @@ class PhotoTests(TestCase):
         self.assertEqual(list(target.photos.all()), [photo])
         self.assertEqual(self.client.get(reverse('crates:photo', args=[target.code, photo.pk])).status_code, 200)
         # the box itself keeps what belongs to it
-        self.assertEqual((target.color, target.size), ('rot', '300x200'))
+        self.assertEqual(str(target.crate_type), 'EUROBOX 600x400x320 rot')
 
         # what the target held is now in the crate the contents came from
         self.crate.refresh_from_db()
-        self.assertEqual((self.crate.name, self.crate.description, self.crate.color), ('Altlast', 'weg damit', 'blau'))
+        self.assertEqual((self.crate.name, self.crate.description, str(self.crate.crate_type)), ('Altlast', 'weg damit', 'EUROBOX 600x400x170 blau'))
         self.assertFalse(self.crate.needs_attention)
         self.assertEqual(list(self.crate.responsible.all()), [self.bob])
         self.assertEqual(list(self.crate.tags.all()), [self.old_tag])
@@ -919,7 +970,7 @@ class PhotoTests(TestCase):
         self.assertContains(self.client.get(self.crate.get_absolute_url()), f'href="{reverse("crates:history", args=[code])}"')
         self.assertContains(self.client.get(reverse('crates:history', args=[code])), 'Noch nichts aufgezeichnet')
         tag = Tag.objects.create(scope='eva', value='40c3')
-        form = {'name': 'Kabel', 'size': '400x300', 'responsible': [self.member.pk]}
+        form = {'name': 'Kabel', 'crate_type': box().pk, 'responsible': [self.member.pk]}
         self.client.post(reverse('crates:update', args=[code]), form)
         # saving the form again without a change is no new entry
         self.client.post(reverse('crates:update', args=[code]), form)
@@ -953,7 +1004,7 @@ class PhotoTests(TestCase):
 
     def test_new_crates_start_their_history_with_the_member_who_created_them(self):
         self.member.groups.add(Group.objects.get(name='Manager'))
-        self.client.post(reverse('crates:create'), {'name': 'Neu', 'size': '400x300'})
+        self.client.post(reverse('crates:create'), {'name': 'Neu', 'crate_type': box().pk})
         self.assertEqual(self.history(Crate.objects.get(name='Neu')), [('alice', 'Crate angelegt')])
 
     def test_an_older_state_is_shown_next_to_the_present_one_and_can_be_restored(self):
@@ -961,7 +1012,7 @@ class PhotoTests(TestCase):
         code, photo = self.crate.code, self.crate.photos.get()
         # the state to return to: recorded by the last change, the upload of the photo
         packed = Revision.objects.filter(comment='Foto hinzugefügt').order_by('pk').first()
-        self.client.post(reverse('crates:update', args=[code]), {'name': 'Murks', 'size': '300x200', 'color': 'grün'})
+        self.client.post(reverse('crates:update', args=[code]), {'name': 'Murks', 'crate_type': box(420, 'grün').pk})
         self.client.post(reverse('crates:item-delete', args=[self.crate.items.get().pk]))
         self.client.post(reverse('crates:item-create', args=[code]), {'name': 'Falsch', 'quantity': 9})
         self.client.post(reverse('crates:photo-delete', args=[code, photo.pk]))
@@ -985,7 +1036,7 @@ class PhotoTests(TestCase):
         self.client.force_login(self.bob)
         self.assertRedirects(self.client.post(url), f'/{code}', fetch_redirect_response=False)
         self.crate.refresh_from_db()
-        self.assertEqual((self.crate.name, self.crate.description, self.crate.color, self.crate.size), ('Kabelkiste', 'Alles mit Stecker', 'blau', '600x400'))
+        self.assertEqual((self.crate.name, self.crate.description, str(self.crate.crate_type)), ('Kabelkiste', 'Alles mit Stecker', 'EUROBOX 600x400x170 blau'))
         self.assertEqual((self.crate.needs_attention, self.crate.attention_note), (True, 'Deckel fehlt'))
         self.assertCountEqual(self.crate.responsible.all(), [self.member, self.bob])
         self.assertEqual(list(self.crate.tags.all()), [self.tag])
@@ -1236,7 +1287,7 @@ class ThemeTests(TestCase):
         login = self.client.get(reverse('login'))
         self.client.force_login(get_user_model().objects.create_user('alice'))
         for response in (login, self.client.get(reverse('crates:list'))):
-            self.assertContains(response, 'data-cbase-theme-toggle', count=1)
+            self.assertContains(response, '<button type="button" class="nav-link" data-cbase-theme-toggle', count=1)
             for file in ('c-base-bootstrap/css/c-base-amber.css', 'crates/theme-amber.css', 'c-base-bootstrap/js/c-base-theme.js'):
                 self.assertContains(response, f'/static/{file}"')
 

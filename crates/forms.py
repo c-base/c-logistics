@@ -4,7 +4,7 @@ from django.db.models import Case, When
 
 from members.models import Member
 
-from .models import Crate, Item, Tag
+from .models import Crate, CrateType, Item, Tag
 
 
 class BootstrapFormMixin:
@@ -38,7 +38,7 @@ class ResponsibleWidget(forms.CheckboxSelectMultiple):
 class CrateForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = Crate
-        fields = ['name', 'description', 'size', 'height_mm', 'color', 'responsible', 'location', 'tags', 'needs_attention', 'attention_note']
+        fields = ['name', 'description', 'crate_type', 'responsible', 'location', 'tags', 'needs_attention', 'attention_note']
         widgets = {
             'description': forms.Textarea(attrs={'rows': 3}),
             'attention_note': forms.Textarea(attrs={'rows': 2}),
@@ -65,6 +65,12 @@ class CrateForm(BootstrapFormMixin, forms.ModelForm):
         shown = {self.unknown.pk, own, *self._selected_members()}
         field.widget.choices = [(member.pk, member.label) for member in members.filter(pk__in=shown - {None})]
         field.widget.can_add = bool(user is not None and user.is_manager)
+
+        crate_type = self.fields['crate_type']
+        crate_type.empty_label = 'Typ wählen …'
+        crate_type.help_text = f'Passt keiner, nimm {CrateType.CUSTOM_NAME}. Neue Typen legt ein Admin an.'
+        # so that the special case exists before the first crate needs it
+        CrateType.custom()
 
         tags = self.fields['tags']
         tags.help_text = (
