@@ -4,7 +4,7 @@ qrcode
 authlib
 django-reversion
 requests
-# Betrieb im Container
+# running in the container
 gunicorn
 whitenoise
 psycopg[binary]
