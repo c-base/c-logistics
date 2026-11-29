@@ -17,6 +17,10 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
+# The theme is a git submodule; without it the pages would come up unstyled.
+RUN test -f static/c-base-bootstrap/css/bootstrap.custom.css \
+    || { echo "static/c-base-bootstrap is empty - run: git submodule update --init"; exit 1; }
+
 # Static files are baked into the image; whitenoise serves them.
 RUN DJANGO_DEBUG=0 DJANGO_SECRET_KEY=nur-fuer-den-build python manage.py collectstatic --noinput
 
