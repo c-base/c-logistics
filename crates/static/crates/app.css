@@ -157,6 +157,20 @@ p.attention-note { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px sol
 .pick-all-row .pick { align-self: stretch; min-height: 1.8rem; }
 .pick-all-row .pick .mark { border-right: 1px solid var(--cl-line); border-radius: 0.25rem; }
 
+/* Overview of the detail view: on wide screens the newest photos sit to the right
+   of the facts. They are taken out of the flow, so they are as tall as the facts
+   and never make the card taller; a photo that does not fit wraps out of sight. */
+.overview-photos { display: none; }
+@media (min-width: 768px) {
+  .overview { display: flex; gap: 1.25rem; }
+  .overview-facts { flex: 1 1 55%; min-width: 0; }
+  .overview-photos { display: block; position: relative; flex: 1 1 45%; min-width: 0; }
+  .overview-photos > div { position: absolute; inset: 0; display: flex; flex-flow: row-reverse wrap; align-content: flex-start; gap: 0.5rem; overflow: hidden; }
+  .overview-photos a { flex: none; height: 100%; }
+  .overview-photos img { display: block; height: 100%; width: auto; border: 1px solid var(--cl-line); background: #000; }
+  .overview-photos a:hover img { border-color: var(--cl-primary); }
+}
+
 /* Buttons next to the heading of the detail view */
 .page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
