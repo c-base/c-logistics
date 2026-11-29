@@ -327,3 +327,10 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .crate-nav { display: flex; justify-content: space-between; margin-bottom: .5rem; }
 .crate-nav a { color: var(--cl-muted); text-decoration: none; padding: .25rem 0; }
 .crate-nav a:hover, .crate-nav a:focus { color: var(--cl-accent); }
+/* Glow at the screen edge while swiping to the neighbouring crate; the script sets the opacity */
+.swipe-glow { position: fixed; top: 0; bottom: 0; width: 4.5rem; z-index: 1040; pointer-events: none; opacity: 0; transition: opacity .12s linear; }
+.swipe-glow.prev { left: 0; background: linear-gradient(to right, var(--cl-accent), transparent); mask-image: radial-gradient(ellipse 100% 60% at left center, #000 20%, transparent 100%); }
+.swipe-glow.next { right: 0; background: linear-gradient(to left, var(--cl-accent), transparent); mask-image: radial-gradient(ellipse 100% 60% at right center, #000 20%, transparent 100%); }
+.swipe-glow:not(.armed) { filter: opacity(.55); }
+.swipe-glow.armed.prev { box-shadow: inset 3px 0 0 var(--cl-accent); }
+.swipe-glow.armed.next { box-shadow: inset -3px 0 0 var(--cl-accent); }
