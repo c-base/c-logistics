@@ -281,11 +281,21 @@ Die Oberfläche nutzt das c-base-Theme
 [c-base-bootstrap](https://github.com/c-base/c-base-bootstrap) in der
 Bootstrap-5-Fassung (Bootswatch Cyborg 5.3.8 plus `bootstrap.custom.css`).
 
-- Die benötigten Theme-Dateien liegen als Kopie unter
-  `static/c-base-bootstrap/` (CSS, JS, Schrift, Hintergrundbild). Stand:
-  Branch [`bootstrap5`](https://github.com/c-base/c-base-bootstrap/tree/bootstrap5),
-  Commit `1cffb4d`. `master` bleibt die Bootstrap-3-Fassung, die andere
-  c-base-Anwendungen einbinden.
+- Das Theme ist als Git-Submodul unter `static/c-base-bootstrap/`
+  eingebunden: Branch
+  [`bootstrap5`](https://github.com/c-base/c-base-bootstrap/tree/bootstrap5),
+  festgehalten auf einem Commit (derzeit `1cffb4d`). `master` bleibt die
+  Bootstrap-3-Fassung, die andere c-base-Anwendungen einbinden.
+- Nach dem Klonen und nach jedem `git pull`, der das Theme anhebt, braucht es
+  `git submodule update --init` (oder gleich `git clone --recurse-submodules`
+  bzw. einmalig `git config submodule.recurse true`). Ohne das ist der Ordner
+  leer: `runserver` warnt dann vor fehlenden Verzeichnissen, und der Bau des
+  Containers bricht mit einem Hinweis ab.
+- Ausgeliefert werden nur `css/`, `js/`, `fonts/` und `img/` des Themes
+  (`STATICFILES_DIRS` in `config/settings.py`), nicht dessen Demoseiten.
+- Theme auf einen neueren Stand heben:
+  `git submodule update --remote static/c-base-bootstrap`, ansehen, dann den
+  neuen Stand mit committen.
 - `crates/static/crates/app.css` ergänzt nur, was c-logistics eigen ist:
   Eingabefelder im Stil von `.terminal`, das abgedunkelte Stationsbild als
   Hintergrund, die Inhaltstabelle und Anpassungen für Smartphones.
@@ -329,6 +339,7 @@ und NFC-Tags – öffnen sich in der App.
 ## Entwicklung
 
 ```sh
+git submodule update --init   # das Theme, siehe „Optik“
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env          # Einstellungen, siehe unten
@@ -347,6 +358,7 @@ und spricht nur HTTP. HTTPS macht ein Reverse Proxy davor, der an
 Die Befehle gelten genauso für `podman-compose`.
 
 ```sh
+git submodule update --init   # das Theme, siehe „Optik“
 cp .env.example .env     # anpassen: DJANGO_SECRET_KEY, PUBLIC_BASE_URL, OIDC_…
 docker compose up -d --build
 docker compose exec app python manage.py createsuperuser
@@ -358,7 +370,8 @@ docker compose exec app python manage.py createsuperuser
   `docker compose -f compose.yaml -f compose.postgres.yaml up -d --build`
 - **Start:** Der Container bringt die Datenbank bei jedem Start selbst auf
   Stand (`migrate`).
-- **Update:** `git pull`, dann `docker compose up -d --build`.
+- **Update:** `git pull`, `git submodule update --init`, dann
+  `docker compose up -d --build`.
 - **Sicherung:** das Volume `data` sichern (bei Postgres zusätzlich `pgdata`
   bzw. ein `pg_dump`). Für eine Kopie der SQLite-Datei im laufenden Betrieb:
   `docker compose exec app python -c "import sqlite3; sqlite3.connect('/data/db.sqlite3').backup(sqlite3.connect('/data/backup.sqlite3'))"`

@@ -25,6 +25,7 @@ Es kann ein Server aus einer früheren Session oder aus dem Terminal des Nutzers
 - Immer `.venv/bin/python`, nie das System-Python.
 - Pakete installieren: `python3 -m pip --python .venv/bin/python install -q -r requirements.txt`. Die `.venv` auf diesem Rechner ist ohne pip angelegt (`python3 -m venv --without-pip .venv`, weil `python3-venv`/ensurepip fehlt); `.venv/bin/pip` gibt es deshalb nicht.
 - Fehlt `.venv`: mit `--without-pip` wie oben anlegen und die Pakete installieren. Fehlt `.env`: `cp .env.example .env` und den Nutzer auf die Einstellungen hinweisen.
+- Das Theme unter `static/c-base-bootstrap/` ist ein Git-Submodul. Nach einem Pull oder Branch-Wechsel `git submodule update --init` ausführen; Seiten ohne Styling oder die Warnung `staticfiles.W004` bei `runserver` heißen: der Ordner ist leer oder steht auf dem falschen Stand.
 - Nach einem Pull, Merge oder Branch-Wechsel vor dem Start erst die Pakete nachinstallieren (ein `ModuleNotFoundError` bei jedem `manage.py`-Aufruf heißt: `requirements.txt` hat sich geändert), dann `migrate` ausführen; `showmigrations | grep '\[ \]'` zeigt, ob etwas offen ist.
 - Entfernt eine offene Migration Spalten oder Tabellen, vorher `db.sqlite3` kopieren (`db.sqlite3.vor-<migration>`; das Muster `db.sqlite3.vor-*` steht lokal in `.git/info/exclude`).
 - Mit `run_in_background` starten und danach warten, bis `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/` eine Antwort liefert.

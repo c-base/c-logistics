@@ -252,5 +252,8 @@ LABEL_NFC_LOGO = (os.environ.get('LABEL_NFC_LOGO') or '1') == '1'
 # directly but through a view that requires login (crates.views.PhotoFileView).
 MEDIA_ROOT = Path(os.environ.get('DJANGO_MEDIA_ROOT') or BASE_DIR / 'media')
 
-# Project-wide static files: the c-base theme in static/c-base-bootstrap/
-STATICFILES_DIRS = [BASE_DIR / 'static']
+# The c-base theme is a git submodule in static/c-base-bootstrap/ (the whole
+# repository). Only the folders the pages use are published as static files,
+# not its demo pages and the files of other c-base applications.
+THEME_DIR = BASE_DIR / 'static' / 'c-base-bootstrap'
+STATICFILES_DIRS = [(f'c-base-bootstrap/{part}', THEME_DIR / part) for part in ('css', 'js', 'fonts', 'img')]
