@@ -37,7 +37,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="delete">
         <input type="hidden" name="tag" value="{{ tag.pk }}">
-        <button class="btn btn-link">löschen</button>
+        <button class="icon-btn danger" title="Tag löschen" aria-label="Tag {{ tag }} löschen">{% include "crates/icons/trash.svg" %}</button>
       </form>
     </div>
     {% endfor %}

@@ -12,6 +12,7 @@
   <div class="col-12 col-sm search-col">
     <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Name, ID oder Inhalt suchen"
            enterkeyhint="search" autocapitalize="none" aria-label="Suche">
+    <button title="Suchen" aria-label="Suchen">{% include "crates/icons/search.svg" %}</button>
   </div>
   <div class="col-auto">
     <label class="check-inline">
@@ -24,9 +25,6 @@
       <input type="checkbox" name="attention" value="1" id="filter-attention" {% if attention %}checked{% endif %}>
       <span>needs attention</span>
     </label>
-  </div>
-  <div class="col-auto ms-auto">
-    <button class="btn btn-secondary">Suchen</button>
   </div>
   {% if tags %}
   {# Several tags can be combined: the crate has to carry every one of them. #}

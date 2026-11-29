@@ -132,9 +132,8 @@ p.attention-note { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px sol
 .items th { color: var(--cl-accent); font-weight: 500; }
 .items td.num, .items th.num { text-align: right; white-space: nowrap; }
 .items tbody tr:last-child td { border-bottom: 0; }
-.items td form { display: inline; margin-left: 0.75rem; }
-.items .btn-link { padding: 0; vertical-align: baseline; font-size: inherit; text-decoration: none; }
-.items .btn-link:hover { text-decoration: underline; }
+.items td.acts { white-space: nowrap; }
+.items td form { display: inline; margin-left: 0.4rem; }
 
 /* List: selection for printing cards */
 /* The checkbox itself is hidden: a narrow strip on the left edge of the card
@@ -205,7 +204,16 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .print-bar .tag-what { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex: 1 1 100%; min-width: 0; }
 .print-bar .tag-what select { flex: 0 1 18rem; min-width: 0; padding-top: 4px; padding-bottom: 4px; }
 /* The search field stays readably wide; if there is not enough room, the filters wrap to the next row. */
-.search-col { min-width: min(100%, 18rem); }
+/* Search field and its button are one piece: the button is the right end of the field. */
+.search-col { display: flex; min-width: min(100%, 18rem); }
+.search-col input { flex: 1 1 auto; min-width: 0; border-right: 0; }
+.search-col button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 46px; padding: 0;
+                     background: #000; border: 2px solid var(--cl-field-border); border-left-width: 1px; border-radius: 0; color: var(--cl-accent); cursor: pointer; }
+.search-col button:hover, .search-col button:focus-visible { background: var(--cl-field-border); color: #000; outline: none; }
+/* the glow of the focused field goes around both */
+.search-col:focus-within { box-shadow: 0 0 8px var(--cl-field-border); }
+.search-col input:focus { box-shadow: none; }
+.search-col:focus-within input, .search-col:focus-within button { border-color: var(--cl-bright); }
 .list-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
 
 /* Photos of the contents: thumbnails in a grid, two side by side on the phone */
@@ -213,10 +221,8 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .photos figure { margin: 0; min-width: 0; }
 .photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--cl-line); background: #000; }
 .photos a:hover img { border-color: var(--cl-primary); }
-.photos figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.5rem; font-size: 0.85em; padding-top: 2px; }
+.photos figcaption { display: flex; align-items: center; justify-content: space-between; gap: 0 0.5rem; font-size: 0.85em; padding-top: 4px; }
 .photos form { margin: 0; }
-.photos .btn-link { padding: 0; min-height: 0; font-size: inherit; vertical-align: baseline; text-decoration: none; }
-.photos .btn-link:hover { text-decoration: underline; }
 .photo-upload label.btn { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .photo-upload label.btn:focus-within { outline: 2px solid var(--cl-bright); outline-offset: 2px; }
 
@@ -244,10 +250,14 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .login-wrap { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 70px); }
 .login-box { width: 100%; max-width: 360px; }
 
-/* small copy button next to the address */
-.copy-link { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: 28px; height: 28px; padding: 0; margin-left: 0.25rem;
+/* Small buttons that are only a pictogram: copy the address, change, delete.
+   What they do is in title and aria-label. */
+.copy-link, .icon-btn { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; flex: none; width: 28px; height: 28px; padding: 0;
              background: none; border: 1px solid var(--cl-line); border-radius: 3px; color: var(--cl-accent); cursor: pointer; }
-.copy-link:hover, .copy-link:focus-visible { border-color: var(--cl-primary); color: var(--cl-bright); outline: none; }
+.copy-link { margin-left: 0.25rem; }
+.copy-link:hover, .copy-link:focus-visible,
+.icon-btn:hover, .icon-btn:focus-visible { border-color: var(--cl-primary); color: var(--cl-bright); outline: none; text-decoration: none; }
+.icon-btn.danger:hover, .icon-btn.danger:focus-visible { border-color: #ff5a4d; color: #ff5a4d; }
 .copy-link .icon-done { display: none; }
 .copy-link.copied { border-color: #77b300; color: #77b300; }
 .copy-link.copied .icon-copy { display: none; }
@@ -258,12 +268,9 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 /* Finger instead of mouse: larger hit areas */
 @media (pointer: coarse) {
   .btn { min-height: 44px; padding: 10px 14px; }
-  .items .btn-link { min-height: 0; padding: 10px 0; }
-  .items td a { display: inline-block; padding: 10px 0; }
-  .photos .btn-link { padding: 8px 0; }
   .crate-row .pick { width: 2.75rem; }
   details.section > summary { min-height: 44px; }
-  .copy-link { width: 40px; height: 40px; }
+  .copy-link, .icon-btn { width: 40px; height: 40px; }
   .check-inline input { width: 22px; height: 22px; }
   .check-inline { min-height: 44px; }
   input[type=checkbox] { width: 22px; height: 22px; }
@@ -310,10 +317,9 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
   .print-bar .tag-what .btn { flex: 1 1 auto; }
   /* Actions below the name instead of in a third column */
   .items thead { display: none; }
-  .items tr { display: grid; grid-template-columns: 3.5rem 1fr; border-bottom: 1px solid var(--cl-line); }
+  .items tr { display: grid; grid-template-columns: 3.5rem 1fr auto; align-items: center; border-bottom: 1px solid var(--cl-line); }
   .items tr:last-child { border-bottom: 0; }
   .items td { border: 0; padding: 6px 4px; }
-  .items td.acts { grid-column: 2; text-align: left; padding-top: 0; }
   .login-wrap { align-items: flex-start; padding-top: 2rem; min-height: 0; }
 }
 
