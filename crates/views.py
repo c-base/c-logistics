@@ -19,7 +19,7 @@ from .history import Contents, recording, restore, revisions_of, snapshot
 from .labels import FONTS, label_png, labels_pdf, labels_ql_raster, public_url
 from members.models import Member
 
-from .models import DEV_NULL_CODE, Crate, Item, Photo, Tag, normalize_code
+from .models import DEV_NULL_CODE, Crate, Item, Location, Photo, Tag, normalize_code
 from .photos import PhotoError
 from .reminders import make_plan, send_reminders
 
@@ -527,6 +527,53 @@ class TagManageView(ManagerRequiredMixin, generic.TemplateView):
         return redirect('crates:tags')
 
 
+class LocationManageView(ManagerRequiredMixin, generic.TemplateView):
+    """Managers create, change and delete storage locations: /locations/"""
+
+    template_name = 'crates/location_manage.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['locations'] = Location.objects.annotate(crate_count=Count('crates'))
+        return context
+
+    def post(self, request, *args, **kwargs):
+        action = request.POST.get('action')
+        name = ' '.join(request.POST.get('name', '').split())
+        description = request.POST.get('description', '').strip()
+        location = None if action == 'add' else get_object_or_404(Location, pk=request.POST.get('location'))
+        if action == 'delete':
+            old = location.name
+            location.delete()
+            messages.success(request, f'{old} gelöscht.')
+            return redirect('crates:locations')
+        try:
+            if not name:
+                raise ValueError('Bitte einen Namen angeben.')
+            if len(name) > Location._meta.get_field('name').max_length:
+                raise ValueError('Der Name ist zu lang (höchstens 100 Zeichen).')
+            same = Location.objects.filter(name__iexact=name)
+            if location is not None:
+                same = same.exclude(pk=location.pk)
+            if same.exists():
+                raise ValueError(f'{same.first().name} gibt es schon.')
+        except ValueError as error:
+            messages.error(request, str(error))
+            if action == 'add':
+                # the input stays so that it can be corrected
+                return self.render_to_response(self.get_context_data(entered={'name': name, 'description': description}))
+            return redirect('crates:locations')
+        if action == 'add':
+            Location.objects.create(name=name, description=description)
+            messages.success(request, f'Angelegt: {name}.')
+        elif (location.name, location.description) != (name, description):
+            old = location.name
+            location.name, location.description = name, description
+            location.save()
+            messages.success(request, f'{old} heißt jetzt {name}.' if old != name else f'{name} gespeichert.')
+        return redirect('crates:locations')
+
+
 class RemindView(ManagerRequiredMixin, generic.TemplateView):
     """Preview and sending of the reminders to the responsible members: /remind/"""
 
@@ -588,6 +635,14 @@ class CrateUpdateView(LoginRequiredMixin, CrateLookupMixin, CrateFormMixin, gene
 
 class CrateDeleteView(LoginRequiredMixin, CrateLookupMixin, generic.DeleteView):
     success_url = reverse_lazy('crates:list')
+
+    def dispatch(self, request, *args, **kwargs):
+        # /dev/null stays: neither the question nor the deletion is offered for it
+        if request.user.is_authenticated and normalize_code(kwargs['code']) == DEV_NULL_CODE:
+            crate = self.get_object()
+            messages.error(request, f'{DEV_NULL_CODE} ist /dev/null und lässt sich nicht löschen.')
+            return redirect(crate)
+        return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
         # the last state stays in the history; the admin can recover the crate from it

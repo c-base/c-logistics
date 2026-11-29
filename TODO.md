@@ -29,24 +29,24 @@ Priorisiert: oben steht, was den Betrieb blockiert. Erledigtes abhaken oder lös
       HTTPS erreichbar.
 - [x] **`.env` auf dem Zielrechner**: `DJANGO_SECRET_KEY`,
       `DJANGO_ALLOWED_HOSTS`, OIDC-Daten.
-- [ ] **Mailversand einrichten**: SMTP-Zugang in die `.env` auf dem Server
+- [x] **Mailversand einrichten**: SMTP-Zugang in die `.env` auf dem Server
       (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`,
       `DEFAULT_FROM_EMAIL` – der Absender `crates@c-base.org` ist nur geraten).
       Ohne `EMAIL_HOST` ist „Verantwortliche erinnern“ gesperrt. Danach einen
       Member in die Gruppe „Manager“ aufnehmen und eine Erinnerung testen.
-- [ ] **Alte Doppelkonten zusammenführen**: auf dem Server
+- [x] **Alte Doppelkonten zusammenführen**: auf dem Server
       `python manage.py merge_duplicate_members` ausführen, die angezeigten
       Paare (`<name>-2` → `<name>`) prüfen und mit `--apply` zusammenführen.
-- [ ] **Datensicherung** einrichten: Volume `data` (SQLite-Datei und Fotos),
+- [x] **Datensicherung** einrichten: Volume `data` (SQLite-Datei und Fotos),
       bei Postgres zusätzlich die Datenbank.
-- [ ] **Cron-Job fürs Aufräumen** auf dem Server einrichten: Crontab-Eintrag
+- [x] **Cron-Job fürs Aufräumen** auf dem Server einrichten: Crontab-Eintrag
       aus der README („Betrieb im Container“, Punkt „Aufräumen“) übernehmen,
       Pfad und Logdatei anpassen. Er entfernt monatlich Stände aus dem Verlauf,
       die älter als 180 Tage sind (ein Vorschlag), und danach die Fotodateien,
       die keine Crate und kein Stand mehr zeigt. Vorher einmal
       `docker compose exec app python manage.py purge_photo_files --dry-run`
       ansehen. Ohne den Job bleiben gelöschte Fotos für immer auf der Platte.
-- [ ] **Upload-Grenze am Reverse Proxy** anheben (nginx: `client_max_body_size`,
+- [x] **Upload-Grenze am Reverse Proxy** anheben (nginx: `client_max_body_size`,
       Standard 1 MB) – Handyfotos haben 3–12 MB, die App nimmt bis 30 MB je Bild.
 - [x] **Auf echtem Android-Gerät testen**: Scan → Login → Crate, Formulare,
       aufklappbare Navigation, Foto aufnehmen und hochladen – funktioniert.
@@ -64,12 +64,14 @@ Priorisiert: oben steht, was den Betrieb blockiert. Erledigtes abhaken oder lös
       Person das Konto. Ein Abgleich mit einem Member-Verzeichnis bleibt möglich.
 - [ ] **Nummernvergabe**: Die höchste Nummer wird nach dem Löschen neu vergeben
       (altes Label zeigt dann auf die neue Crate). Festen Zähler einbauen?
-- [ ] **`0000` /dev/null**: Löschschutz? Sollen entfernte Inhaltspositionen
+- [x] **`0000` /dev/null hat Löschschutz**: weder über die Oberfläche noch im
+      Admin löschbar.
+- [ ] **`0000` /dev/null als Papierkorb?** Sollen entfernte Inhaltspositionen
       dorthin verschoben statt gelöscht werden?
-- [ ] **Theme als Submodul?** Die Bootstrap-5-Fassung liegt jetzt bei c-base im
-      Branch `bootstrap5` (nicht in `master`, das bleibt Bootstrap 3). Offen: die
-      Kopie unter `static/c-base-bootstrap/` durch ein Git-Submodul ersetzen,
-      und mit c-base klären, ob und wann `bootstrap5` der Hauptzweig wird.
+- [x] **Theme als Submodul**: `static/c-base-bootstrap/` ist ein Git-Submodul
+      auf dem Branch `bootstrap5` von c-base-bootstrap.
+- [ ] **Theme-Hauptzweig**: mit c-base klären, ob und wann `bootstrap5` der
+      Hauptzweig wird (`master` ist weiter Bootstrap 3).
 - [ ] **App-Icons aus einer größeren Logo-Vorlage** erzeugen (`manage.py
       make_icons <logo>`); bisher das 96-px-Stationslogo aus c-beam-droid,
       hochskaliert und unscharf.
@@ -89,13 +91,14 @@ Priorisiert: oben steht, was den Betrieb blockiert. Erledigtes abhaken oder lös
 
 ## Später – Feature-Ideen
 
-- [ ] NFC-Tags direkt aus der App beschreiben (Web NFC, Chrome auf Android,
-      benötigt HTTPS) statt über eine externe App.
+- [x] NFC-Tags direkt aus der App beschreiben und sperren (Web NFC, Chrome
+      auf Android, nur Manager).
 - [ ] Labels direkt vom Server auf dem QL-700 drucken, sobald feststeht, an
       welchem Gerät der Drucker hängt.
 - [x] Mehrere Labels in einem Rutsch drucken (in der Liste anhaken, dann
       „Labels als PDF“ oder „Labels als QL-Druckdatei“).
-- [ ] Lagerorte pflegen, sobald es beschriftete Lagerflächen gibt (Feld ist
-      schon vorhanden).
-- [ ] Verlauf: wer hat wann was geändert oder bewegt.
+- [x] Lagerorte pflegen: Manager verwalten sie unter „lagerorte“ in der
+      Navigation.
+- [x] Verlauf: wer hat wann was geändert oder bewegt, ältere Stände
+      wiederherstellen.
 - [x] Fotos von Crate und Inhalt.

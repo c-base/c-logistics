@@ -78,6 +78,13 @@ class CrateForm(BootstrapFormMixin, forms.ModelForm):
             else 'Fehlt ein Tag? Manager können neue anlegen.'
         )
 
+        location = self.fields['location']
+        location.empty_label = 'kein Lagerort'
+        location.help_text = (
+            'Neue Lagerorte legst du unter „lagerorte“ in der Navigation an.' if user is not None and user.is_manager
+            else 'Fehlt ein Lagerort? Manager können neue anlegen.'
+        )
+
     def _selected_members(self):
         """The IDs of the chosen members: from the input, else from the crate, else the initial value."""
         if self.is_bound:

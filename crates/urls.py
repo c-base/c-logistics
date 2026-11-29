@@ -29,6 +29,7 @@ urlpatterns = [
     path('members/add/', views.MemberAddView.as_view(), name='member-add'),
     path('remind/', views.RemindView.as_view(), name='remind'),
     path('tags/', views.TagManageView.as_view(), name='tags'),
+    path('locations/', views.LocationManageView.as_view(), name='locations'),
     path('tag/', views.BulkTagView.as_view(), name='bulk-tag'),
     path('packlist/', views.PackListView.as_view(), name='packlist'),
     path('print/', views.PrintDispatchView.as_view(), name='print'),

@@ -19,6 +19,12 @@ class CrateAdmin(VersionAdmin):
     filter_horizontal = ['responsible', 'tags']
     inlines = [ItemInline]
 
+    def has_delete_permission(self, request, obj=None):
+        # /dev/null stays; this also stops "delete selected" when it is among the chosen ones
+        if obj is not None and obj.is_dev_null:
+            return False
+        return super().has_delete_permission(request, obj)
+
 
 admin.site.register(Location)
 
