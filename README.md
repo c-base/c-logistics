@@ -265,6 +265,12 @@ Beim Provider als Redirect-URI eintragen: `<PUBLIC_BASE_URL>/accounts/oidc/callb
 - Neue Crates legen vorerst nur Manager an („neue crate“ in der Navigation,
   `/new/`); alle anderen bekommen dort 403. Bearbeiten, Inhalt und Fotos
   pflegen darf weiter jeder Member.
+- Klonen: „Klonen“ in der Detailansicht und das Kopier-Symbol rechts in der
+  Liste öffnen das Formular für eine neue Crate mit den Angaben der
+  vorhandenen (`/new/?from=<ID>`). Angelegt wird erst beim Speichern, mit
+  eigener ID. Der Inhalt kommt mit, wenn der Haken „Inhalt mitkopieren“
+  gesetzt bleibt; Fotos und „Needs attention“ bleiben beim Original. Wie das
+  Anlegen ist das Klonen Managern vorbehalten.
 - Jede Person bekommt eine Mail mit allen ihren betroffenen Crates: ID,
   Bezeichnung, Bemerkung zum Problem und Link. Der Text ist fest
   (`crates/reminders.py`). Antworten gehen an den Manager, der sie ausgelöst hat.
@@ -330,6 +336,16 @@ und NFC-Tags – öffnen sich in der App.
 - In der Detailansicht blättert Wischen nach links zur nächsten und nach
   rechts zur vorherigen Crate (Reihenfolge der IDs); dieselben Verweise stehen
   über dem Titel, und an der Tastatur blättern die Pfeiltasten links/rechts.
+- Das QR-Symbol rechts im Suchfeld der Liste und „scannen“ in der Navigation
+  (`/scan/`) lesen
+  den QR-Code eines Labels mit der Kamera und öffnen die Crate – gedacht für
+  die installierte App, die keinen eigenen Scanner hat. Langes Drücken auf das
+  App-Icon bietet den Scanner direkt an. Gefolgt wird nur Codes, die auf eine
+  Crate unter `PUBLIC_BASE_URL` oder der gerade benutzten Adresse zeigen.
+  Gelesen wird im Browser: mit dessen `BarcodeDetector` (Chrome auf Android),
+  sonst mit [jsQR](https://github.com/cozmo/jsQR) (Apache 2.0, liegt unter
+  `crates/static/crates/vendor/`). Die Kamera setzt HTTPS voraus; wo das
+  Telefon es anbietet, gibt es einen Knopf für das Licht.
 - Das Manifest kommt von `/manifest.webmanifest`, die Icons liegen unter
   `crates/static/crates/icons/`.
 - Die Icons zeigen vorerst das Stationslogo aus

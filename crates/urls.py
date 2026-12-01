@@ -23,6 +23,7 @@ urlpatterns = [
     path('', views.CrateListView.as_view(), name='list'),
     path('manifest.webmanifest', views.manifest, name='manifest'),
     path('new/', views.CrateCreateView.as_view(), name='create'),
+    path('scan/', views.ScanView.as_view(), name='scan'),
     path('cards/', views.CardSheetView.as_view(), name='cards'),
     path('labels/', views.LabelSheetView.as_view(), name='labels'),
     path('members/search/', views.MemberSearchView.as_view(), name='member-search'),

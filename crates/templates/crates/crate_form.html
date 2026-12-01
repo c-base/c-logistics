@@ -3,13 +3,14 @@
 {% block title %}{% if object %}{{ object.name }} bearbeiten{% else %}Neue Crate{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if object %}{{ object.name }} bearbeiten{% else %}Neue Crate{% endif %}</h1>
+{% if source %}<p>Kopie von <a href="{{ source.get_absolute_url }}"><span class="code">{{ source.code }}</span> {{ source.name }}</a>. Die neue Crate bekommt eine eigene ID; Fotos und „Needs attention“ bleiben beim Original.</p>{% endif %}
 <form method="post" class="card transparent">
   <div class="card-body">
     {% csrf_token %}
     {{ form }}
     <div class="actions">
       <button class="btn btn-primary">Speichern</button>
-      <a class="btn btn-secondary" href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'crates:list' %}{% endif %}">Abbrechen</a>
+      <a class="btn btn-secondary" href="{% if object %}{{ object.get_absolute_url }}{% elif source %}{{ source.get_absolute_url }}{% else %}{% url 'crates:list' %}{% endif %}">Abbrechen</a>
     </div>
   </div>
 </form>

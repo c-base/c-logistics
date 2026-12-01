@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}QR-Code scannen{% endblock %}
+{% block content %}
+<h1>QR-Code scannen</h1>
+{# 0000 in data-crate-url stands for the ID that was read; see scan.js #}
+<div class="scanner" id="scanner" data-hosts="{{ label_hosts }}" data-crate-url="{% url 'crates:detail' '0000' %}"
+     data-fallback="{% static 'crates/vendor/jsQR.js' %}">
+  <video id="scan-video" playsinline muted></video>
+</div>
+<p class="scan-status" id="scan-status" role="status">Kamera wird gestartet …</p>
+<div class="actions scan-actions">
+  <button type="button" class="btn btn-secondary" id="scan-torch" hidden>Licht an</button>
+  <a class="btn btn-secondary" href="{% url 'crates:list' %}">Zur Liste</a>
+</div>
+<script src="{% static 'crates/scan.js' %}"></script>
+{% endblock %}

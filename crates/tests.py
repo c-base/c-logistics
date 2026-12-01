@@ -133,6 +133,77 @@ class CrateTests(TestCase):
         self.assertContains(response, 'Kabelkiste')
         self.assertNotContains(response, 'Werkzeug')
 
+    def test_clone_starts_with_the_details_of_the_source(self):
+        self.make_manager()
+        location = Location.objects.create(name='Mainhall')
+        tag = Tag.objects.create(scope='eva', value='40c3')
+        Crate.objects.filter(pk=self.crate.pk).update(
+            description='alles mit Stecker', crate_type=box(), location=location,
+            needs_attention=True, attention_note='Deckel fehlt',
+        )
+        self.crate.tags.add(tag)
+        self.crate.responsible.add(self.other)
+        url = f"{reverse('crates:create')}?from={self.crate.code.lower()}"
+        # offered in the detail view and in the list
+        self.assertContains(self.client.get(self.crate.get_absolute_url()), f'?from={self.crate.code}"')
+        self.assertContains(self.client.get(reverse('crates:list')), f'?from={self.crate.code}"')
+        response = self.client.get(url)
+        form = response.context['form']
+        self.assertEqual(form['name'].value(), 'Kabelkiste')
+        self.assertEqual(form['description'].value(), 'alles mit Stecker')
+        self.assertEqual(form['crate_type'].value(), box().pk)
+        self.assertEqual(form['location'].value(), location.pk)
+        self.assertEqual(set(form['responsible'].value()), {self.member.pk, self.other.pk})
+        self.assertEqual(form['tags'].value(), [tag.pk])
+        # the problem belongs to the one box
+        self.assertFalse(form['needs_attention'].value())
+        self.assertContains(response, 'Inhalt mitkopieren (1 Position)')
+
+        response = self.client.post(url, {
+            'name': 'Kabelkiste 2', 'crate_type': box().pk, 'location': location.pk,
+            'responsible': [self.member.pk, self.other.pk], 'tags': [tag.pk], 'copy_items': 'on',
+        })
+        clone = Crate.objects.get(name='Kabelkiste 2')
+        self.assertRedirects(response, clone.get_absolute_url())
+        self.assertNotEqual(clone.code, self.crate.code)
+        self.assertEqual([(item.name, item.quantity) for item in clone.items.all()], [('HDMI-Kabel', 4)])
+        self.assertEqual(list(clone.tags.all()), [tag])
+        # the source keeps what it had, and the history says where the clone comes from
+        self.assertEqual(self.crate.items.count(), 1)
+        self.assertEqual(revisions_of(clone).first().comment, f'Crate angelegt als Kopie von {self.crate.code}')
+
+    def test_clone_without_the_items(self):
+        self.make_manager()
+        url = f"{reverse('crates:create')}?from={self.crate.code}"
+        self.client.post(url, {'name': 'Leere Schwester', 'crate_type': box().pk})
+        self.assertEqual(Crate.objects.get(name='Leere Schwester').items.count(), 0)
+        # a crate without items offers no copying of them
+        self.assertNotContains(
+            self.client.get(f"{reverse('crates:create')}?from={self.other_crate.code}"), 'Inhalt mitkopieren',
+        )
+
+    def test_clone_is_for_managers_and_existing_crates_only(self):
+        url = reverse('crates:create')
+        self.assertEqual(self.client.get(f'{url}?from={self.crate.code}').status_code, 403)
+        self.assertNotContains(self.client.get(self.crate.get_absolute_url()), '?from=')
+        self.assertNotContains(self.client.get(reverse('crates:list')), '?from=')
+        self.make_manager()
+        for code in ('0FFF', '0000', 'zzzz', ''):
+            self.assertEqual(self.client.get(f'{url}?from={code}').status_code, 404, code)
+        self.assertNotContains(self.client.get(reverse('crates:detail', args=['0000'])), '?from=')
+
+    def test_scanner_page(self):
+        url = reverse('crates:scan')
+        self.assertEqual(url, '/scan/')
+        self.assertContains(self.client.get(reverse('crates:list')), f'href="{url}"')
+        response = self.client.get(url)
+        self.assertContains(response, 'data-hosts="testserver"')
+        self.assertContains(response, 'data-crate-url="/0000"')
+        with self.settings(PUBLIC_BASE_URL='https://crates.c-base.org'):
+            self.assertContains(self.client.get(url), 'data-hosts="crates.c-base.org testserver"')
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+
     def test_mine_filter(self):
         response = self.client.get(reverse('crates:list'), {'mine': '1'})
         self.assertContains(response, 'Kabelkiste')
@@ -1328,6 +1399,7 @@ class AppInstallTests(TestCase):
         self.assertEqual((data['start_url'], data['scope'], data['display']), ('/', '/', 'standalone'))
         self.assertEqual({icon['sizes'] for icon in data['icons']}, {'192x192', '512x512'})
         self.assertIn('maskable', [icon['purpose'] for icon in data['icons']])
+        self.assertEqual([shortcut['url'] for shortcut in data['shortcuts']], ['/scan/'])
         for icon in data['icons']:
             path = finders.find(icon['src'].removeprefix('/static/'))
             self.assertIsNotNone(path, icon['src'])

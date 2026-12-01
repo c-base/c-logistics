@@ -4,8 +4,10 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
   <h1 class="flex-grow-1 m-0">c-base cargo crates</h1>
   {% if user.is_manager %}
-  <a class="btn btn-secondary page-action" href="{% url 'crates:remind' %}">Verantwortliche erinnern …</a>
-  <a class="btn btn-primary page-action" href="{% url 'crates:create' %}">Neue Crate</a>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{% url 'crates:remind' %}">Verantwortliche erinnern …</a>
+    <a class="btn btn-primary" href="{% url 'crates:create' %}">Neue Crate</a>
+  </div>
   {% endif %}
 </div>
 <form method="get" class="row g-2 align-items-center mb-3">
@@ -13,6 +15,8 @@
     <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="Name, ID oder Inhalt suchen"
            enterkeyhint="search" autocapitalize="none" aria-label="Suche">
     <button title="Suchen" aria-label="Suchen">{% include "crates/icons/search.svg" %}</button>
+    {# instead of typing: read the QR code of a label with the camera, see scan.js #}
+    <a href="{% url 'crates:scan' %}" title="QR-Code scannen" aria-label="QR-Code scannen">{% include "crates/icons/qr.svg" %}</a>
   </div>
   <div class="col-auto">
     <label class="check-inline">
@@ -79,6 +83,7 @@
         {% endif %}
       </div>
     </a>
+    {% if user.is_manager and crate.code != '0000' %}<a class="clone" href="{% url 'crates:create' %}?from={{ crate.code }}" title="{{ crate.code }} klonen" aria-label="{{ crate.code }} {{ crate.name }} klonen">{% include "crates/icons/copy.svg" %}</a>{% endif %}
   </div>
 {% empty %}
   <p class="muted">Keine Crates gefunden.</p>

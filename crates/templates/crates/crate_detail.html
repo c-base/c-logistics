@@ -79,6 +79,7 @@
   <div class="page-actions">
     {% if crate.code != '0000' %}<a class="btn btn-secondary" href="{% url 'crates:move' crate.code %}">Inhalt umziehen</a>{% endif %}
     <a class="btn btn-secondary" href="{% url 'crates:update' crate.code %}">Bearbeiten</a>
+    {% if user.is_manager and crate.code != '0000' %}<a class="btn btn-secondary" href="{% url 'crates:create' %}?from={{ crate.code }}" title="Neue Crate mit denselben Angaben anlegen">Klonen</a>{% endif %}
   </div>
 </div>
 {% if crate.attention_note %}<p class="attention-note">{{ crate.attention_note|linebreaksbr }}</p>{% endif %}
