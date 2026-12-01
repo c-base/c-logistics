@@ -1,5 +1,6 @@
 import csv
 import re
+from urllib.parse import urlsplit
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.conf import settings
@@ -10,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.functional import cached_property
 from django.utils.formats import date_format
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import generic
@@ -49,8 +51,34 @@ def manifest(request):
             icon('icon-512.png', 512),
             icon('maskable-512.png', 512, 'maskable'),
         ],
+        # long press on the app icon: straight to the scanner
+        'shortcuts': [
+            {
+                'name': 'QR-Code scannen', 'short_name': 'Scannen', 'url': reverse('crates:scan'),
+                'icons': [icon('icon-192.png', 192)],
+            },
+        ],
     }
     return JsonResponse(data, content_type='application/manifest+json')
+
+
+class ScanView(LoginRequiredMixin, generic.TemplateView):
+    """Scans the QR code of a label with the camera and opens its crate: /scan/
+
+    Reading happens in the browser (see scan.js); the server only says which
+    hosts a label may point to.
+    """
+
+    template_name = 'crates/scan.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Labels carry PUBLIC_BASE_URL; without it, the address the app is opened under.
+        hosts = {self.request.get_host()}
+        if settings.PUBLIC_BASE_URL:
+            hosts.add(urlsplit(settings.PUBLIC_BASE_URL).netloc)
+        context['label_hosts'] = ' '.join(sorted(hosts))
+        return context
 
 
 class CrateLookupMixin:
@@ -612,16 +640,53 @@ class CrateFormMixin:
 
 
 class CrateCreateView(ManagerRequiredMixin, CrateFormMixin, generic.CreateView):
-    """For now only managers create new crates; every member may still edit."""
+    """For now only managers create new crates; every member may still edit.
+
+    /new/?from=<ID> starts with the details of an existing crate: a clone. It
+    gets its own ID, and on request a copy of the items. Photos and the
+    attention flag describe the one box and stay with it.
+    """
 
     model = Crate
 
+    @cached_property
+    def source(self):
+        """The crate being cloned, or None for an empty form."""
+        value = self.request.GET.get('from')
+        if value is None:
+            return None
+        if not re.fullmatch(r'[0-9A-Fa-f]{1,4}', value) or normalize_code(value) == DEV_NULL_CODE:
+            raise Http404('Diese Crate lässt sich nicht klonen.')
+        return get_object_or_404(Crate, code=normalize_code(value))
+
     def get_initial(self):
-        return {'responsible': [self.request.user.pk]}
+        source = self.source
+        if source is None:
+            return {'responsible': [self.request.user.pk]}
+        return {
+            'name': source.name, 'description': source.description, 'crate_type': source.crate_type_id,
+            'location': source.location_id,
+            'responsible': list(source.responsible.values_list('pk', flat=True)),
+            'tags': list(source.tags.values_list('pk', flat=True)),
+        }
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), 'source': self.source}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(source=self.source, **kwargs)
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        snapshot(self.request.user, 'Crate angelegt', self.object)
+        source, comment = self.source, 'Crate angelegt'
+        if source is not None:
+            comment = f'Crate angelegt als Kopie von {source.code}'
+            if form.cleaned_data.get('copy_items'):
+                Item.objects.bulk_create(
+                    Item(crate=self.object, name=item.name, quantity=item.quantity, note=item.note)
+                    for item in source.items.all()
+                )
+        snapshot(self.request.user, comment, self.object)
         return response
 
 

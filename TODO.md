@@ -102,3 +102,10 @@ Priorisiert: oben steht, was den Betrieb blockiert. Erledigtes abhaken oder lös
 - [x] Verlauf: wer hat wann was geändert oder bewegt, ältere Stände
       wiederherstellen.
 - [x] Fotos von Crate und Inhalt.
+- [x] QR-Codes der Labels direkt in der App scannen (`/scan/`).
+- [x] Crates klonen (`/new/?from=<ID>`, nur Manager).
+- [ ] Vorlagen für neue Crates, z. B. „leer“ mit „unbecannt“ als
+      Verantwortlichem: eigenes Modell, von Managern gepflegt, füllt das
+      Formular wie das Klonen vor (`/new/?template=…`). Noch offen: ob Vorlagen
+      Inhaltspositionen tragen und ob sich mehrere Crates auf einmal aus einer
+      Vorlage anlegen lassen (ein Stapel leerer Kisten samt Labels).

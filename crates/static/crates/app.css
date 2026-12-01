@@ -155,6 +155,11 @@ p.attention-note { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px sol
 .crate-row .pick input:checked + .mark::after { color: #000; opacity: 1; }
 .crate-row .pick input:focus-visible + .mark { outline: 2px solid var(--cl-bright); outline-offset: -2px; }
 .crate-row:has(input:checked) .card { border-color: var(--cl-primary); }
+/* Managers: a strip on the right that clones the crate */
+.crate-row .card:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.crate-row .clone { flex: none; display: flex; align-items: center; justify-content: center; width: 2.2rem;
+                    border: 1px solid var(--cl-line); border-left: 0; border-radius: 0 0.25rem 0.25rem 0; color: var(--cl-accent); }
+.crate-row .clone:hover, .crate-row .clone:focus-visible { border-color: var(--cl-primary); color: var(--cl-bright); outline: none; }
 .crate-name { overflow-wrap: anywhere; }
 .pick-all-row { align-items: center; gap: 0.6rem; cursor: pointer; font-weight: 400; }
 .pick-all-row .pick { align-self: stretch; min-height: 1.8rem; }
@@ -208,16 +213,17 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .print-bar .tag-what { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex: 1 1 100%; min-width: 0; }
 .print-bar .tag-what select { flex: 0 1 18rem; min-width: 0; padding-top: 4px; padding-bottom: 4px; }
 /* The search field stays readably wide; if there is not enough room, the filters wrap to the next row. */
-/* Search field and its button are one piece: the button is the right end of the field. */
+/* Search field and its buttons are one piece: search and QR scanner are the right end of the field. */
 .search-col { display: flex; min-width: min(100%, 18rem); }
 .search-col input { flex: 1 1 auto; min-width: 0; border-right: 0; }
-.search-col button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 46px; padding: 0;
+.search-col button, .search-col a { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 46px; padding: 0;
                      background: #000; border: 2px solid var(--cl-field-border); border-left-width: 1px; border-radius: 0; color: var(--cl-accent); cursor: pointer; }
-.search-col button:hover, .search-col button:focus-visible { background: var(--cl-field-border); color: #000; outline: none; }
+.search-col button:hover, .search-col button:focus-visible,
+.search-col a:hover, .search-col a:focus-visible { background: var(--cl-field-border); color: #000; outline: none; }
 /* the glow of the focused field goes around both */
 .search-col:focus-within { box-shadow: 0 0 8px var(--cl-field-border); }
 .search-col input:focus { box-shadow: none; }
-.search-col:focus-within input, .search-col:focus-within button { border-color: var(--cl-bright); }
+.search-col:focus-within input, .search-col:focus-within button, .search-col:focus-within a { border-color: var(--cl-bright); }
 .list-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
 
 /* Photos of the contents: thumbnails in a grid, two side by side on the phone */
@@ -267,12 +273,24 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .copy-link.copied .icon-copy { display: none; }
 .copy-link.copied .icon-done { display: inline; }
 
+/* QR scanner: the camera image as a square, with a frame to aim with */
+.scanner { position: relative; max-width: 30rem; aspect-ratio: 1; margin: 0 auto 0.75rem; overflow: hidden; background: #000;
+           border: 1px solid var(--cl-line); border-radius: 0.25rem; }
+.scanner video { width: 100%; height: 100%; object-fit: cover; }
+.scanner::after { content: ""; position: absolute; inset: 18%; border: 2px solid var(--cl-primary); border-radius: 0.5rem;
+                  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); pointer-events: none; }
+.scanner.found::after { border-color: #77b300; }
+.scan-status { max-width: 30rem; margin: 0 auto 0.75rem; text-align: center; overflow-wrap: anywhere; }
+.scan-status.error { color: #ff5a4d; }
+.scan-status.ok { color: #77b300; }
+.scan-actions { max-width: 30rem; margin: 0 auto; justify-content: center; }
+
 .label-preview { width: 14rem; max-width: 100%; height: auto; background: #fff; border-radius: 2px; }
 
 /* Finger instead of mouse: larger hit areas */
 @media (pointer: coarse) {
   .btn { min-height: 44px; padding: 10px 14px; }
-  .crate-row .pick { width: 2.75rem; }
+  .crate-row .pick, .crate-row .clone { width: 2.75rem; }
   details.section > summary { min-height: 44px; }
   .copy-link, .icon-btn { width: 40px; height: 40px; }
   .check-inline input { width: 22px; height: 22px; }
@@ -307,8 +325,6 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
   /* below 16 px the mobile browser zooms into the field when it is tapped */
   .form-control, .form-select { font-size: 16px; }
   .actions > * { flex: 1 1 8rem; }
-  /* Button next to the page heading: its own row at full width */
-  .page-action { flex: 1 1 100%; }
   /* Show the print bar only once a crate is checked – otherwise it covers
      a good part of the list. Browsers without :has() always show it. */
   .crate-select:not(:has(input[name=c]:checked)) .print-bar { display: none; }

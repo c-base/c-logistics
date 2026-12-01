@@ -46,8 +46,16 @@ class CrateForm(BootstrapFormMixin, forms.ModelForm):
             'tags': forms.CheckboxSelectMultiple,
         }
 
-    def __init__(self, *args, user=None, **kwargs):
+    def __init__(self, *args, user=None, source=None, **kwargs):
         super().__init__(*args, **kwargs)
+        # Cloning (see CrateCreateView): the items of the source crate come along unless unchecked.
+        count = source.items.count() if source is not None else 0
+        if count:
+            self.fields['copy_items'] = forms.BooleanField(
+                label=f'Inhalt mitkopieren ({count} Position{"en" if count != 1 else ""})',
+                required=False, initial=True,
+            )
+            self.order_fields(['name', 'description', 'copy_items'])
         self.unknown = Member.unknown()
         field = self.fields['responsible']
         # "unbecannt" comes first and is selected as long as nobody else is entered.

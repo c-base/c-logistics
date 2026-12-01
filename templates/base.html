@@ -63,6 +63,7 @@
       {% if user.is_authenticated %}
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'crates:list' %}">crates</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'crates:scan' %}">scannen</a></li>
         {% if user.is_manager %}<li class="nav-item"><a class="nav-link" href="{% url 'crates:create' %}">neue crate</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'crates:tags' %}">tags</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'crates:locations' %}">lagerorte</a></li>{% endif %}

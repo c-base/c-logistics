@@ -1,0 +1,206 @@
+// Scans the QR code of a label with the camera and opens its crate – inside the
+// installed app, where there is no address bar and no scanner of the browser.
+//
+// Reading uses the BarcodeDetector of the browser where there is one (Chrome on
+// Android). Everywhere else jsQR is loaded and reads the camera image from a
+// canvas. The camera needs HTTPS (or localhost) and the permission for this page.
+//
+// Only codes that point to a crate of this app are followed: the address has to
+// be on one of the hosts in data-hosts and consist of nothing but an ID.
+(function () {
+  var box = document.getElementById('scanner');
+  if (!box) return;
+  var video = document.getElementById('scan-video');
+  var status = document.getElementById('scan-status');
+  var torchButton = document.getElementById('scan-torch');
+  var hosts = box.dataset.hosts.split(' ');
+  var INTERVAL = 150;       // milliseconds between two looks at the camera image
+  var REJECT_SECONDS = 3;   // how long a code that led nowhere is not looked at again
+  var stream = null;        // the running camera, or null
+  var detect = null;        // reads the codes in the current camera image
+  var timer = null;
+  var starting = false, leaving = false;
+  var rejected = {text: '', until: 0};
+  var torchOn = false;
+
+  function say(text, kind) {
+    status.textContent = text;
+    status.className = 'scan-status' + (kind ? ' ' + kind : '');
+  }
+
+  function explain(error) {
+    switch (error && error.name) {
+      case 'NotAllowedError': return 'Der Browser darf die Kamera nicht benutzen. Bitte die Berechtigung für diese Seite erlauben.';
+      case 'NotFoundError':
+      case 'OverconstrainedError': return 'Es wurde keine Kamera gefunden.';
+      case 'NotReadableError': return 'Die Kamera ist gerade nicht verfügbar. Benutzt sie eine andere App?';
+      default: return 'Die Kamera lässt sich nicht starten' + (error && error.message ? ': ' + error.message : '.');
+    }
+  }
+
+  // The ID of the crate a scanned text points to, or null if it is not a label of this app.
+  function crateCode(text) {
+    var url;
+    try { url = new URL(text.trim()); } catch (error) { return null; }
+    if (!/^https?:$/.test(url.protocol) || hosts.indexOf(url.host) < 0) return null;
+    // /<ID>, and the earlier spellings /<ID>/ and /c/<ID>/
+    var match = /^\/(?:c\/)?([0-9A-Fa-f]{1,4})\/?$/.exec(url.pathname);
+    if (!match) return null;
+    return ('0000' + match[1].toUpperCase()).slice(-4);
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = function () { reject(new Error('Der QR-Leser konnte nicht geladen werden.')); };
+      document.head.appendChild(script);
+    });
+  }
+
+  // A function that returns the texts of the QR codes in the camera image, as a promise.
+  async function makeDetector() {
+    if ('BarcodeDetector' in window) {
+      try {
+        var formats = await BarcodeDetector.getSupportedFormats();
+        if (formats.indexOf('qr_code') >= 0) {
+          var native = new BarcodeDetector({formats: ['qr_code']});
+          return function () {
+            return native.detect(video).then(function (codes) {
+              return codes.map(function (code) { return code.rawValue; });
+            });
+          };
+        }
+      } catch (error) {}
+    }
+    await loadScript(box.dataset.fallback);
+    var canvas = document.createElement('canvas');
+    var context = canvas.getContext('2d', {willReadFrequently: true});
+    var MAX_SIDE = 800;   // more pixels only cost time; the codes on the labels are coarse
+    return function () {
+      var scale = Math.min(1, MAX_SIDE / Math.max(video.videoWidth, video.videoHeight));
+      var width = canvas.width = Math.round(video.videoWidth * scale);
+      var height = canvas.height = Math.round(video.videoHeight * scale);
+      context.drawImage(video, 0, 0, width, height);
+      var found = jsQR(context.getImageData(0, 0, width, height).data, width, height, {inversionAttempts: 'dontInvert'});
+      return Promise.resolve(found && found.data ? [found.data] : []);
+    };
+  }
+
+  function reject(text, message) {
+    rejected = {text: text, until: Date.now() + REJECT_SECONDS * 1000};
+    say(message, 'error');
+  }
+
+  // Opens the crate – after asking the server whether it exists, so that a label
+  // of a deleted crate does not end on an error page.
+  async function open(text, code) {
+    leaving = true;
+    box.classList.add('found');
+    say('Crate ' + code + ' …', 'ok');
+    var target = box.dataset.crateUrl.replace('0000', code);
+    try {
+      var response = await fetch(target, {method: 'HEAD', credentials: 'same-origin'});
+      if (response.status === 404) {
+        leaving = false;
+        box.classList.remove('found');
+        reject(text, 'Die Crate ' + code + ' gibt es nicht.');
+        return look();
+      }
+    } catch (error) {
+      // no answer: the page itself says what is wrong
+    }
+    if (navigator.vibrate) navigator.vibrate(60);
+    location.href = target;
+  }
+
+  function look() {
+    clearTimeout(timer);
+    timer = setTimeout(async function () {
+      if (!stream || leaving) return;
+      var texts = [];
+      // before the first image arrives there is nothing to read
+      if (video.readyState >= 2 && video.videoWidth) {
+        try { texts = await detect(); } catch (error) {}
+      }
+      if (!stream || leaving) return;
+      for (var i = 0; i < texts.length; i++) {
+        var code = crateCode(texts[i]);
+        if (code) return open(texts[i], code);
+      }
+      if (texts.length && (texts[0] !== rejected.text || Date.now() > rejected.until)) {
+        var shown = texts[0].length > 80 ? texts[0].slice(0, 80) + '…' : texts[0];
+        reject(texts[0], 'Das ist kein Label einer Crate: ' + shown);
+      } else if (!texts.length && rejected.text && Date.now() > rejected.until) {
+        rejected.text = '';
+        say('Den QR-Code auf dem Label in den Rahmen halten.');
+      }
+      look();
+    }, INTERVAL);
+  }
+
+  // The light of the phone, where the camera offers it: storage rooms are dark.
+  function offerTorch() {
+    var track = stream.getVideoTracks()[0];
+    var capabilities = track && track.getCapabilities ? track.getCapabilities() : {};
+    torchOn = false;
+    torchButton.textContent = 'Licht an';
+    torchButton.hidden = !capabilities.torch;
+  }
+
+  torchButton.addEventListener('click', function () {
+    var track = stream && stream.getVideoTracks()[0];
+    if (!track) return;
+    track.applyConstraints({advanced: [{torch: !torchOn}]}).then(function () {
+      torchOn = !torchOn;
+      torchButton.textContent = torchOn ? 'Licht aus' : 'Licht an';
+    }, function () { torchButton.hidden = true; });
+  });
+
+  async function start() {
+    if (stream || starting) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return say(window.isSecureContext ? 'Dieser Browser gibt der Seite keine Kamera.' : 'Die Kamera geht nur über HTTPS.', 'error');
+    }
+    starting = true;
+    leaving = false;
+    box.classList.remove('found');
+    try {
+      if (!detect) detect = await makeDetector();
+      var camera = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+      // the page was left while the browser asked for the permission
+      if (document.hidden) {
+        camera.getTracks().forEach(function (track) { track.stop(); });
+        return;
+      }
+      stream = camera;
+      video.srcObject = stream;
+      await video.play();
+      offerTorch();
+      say('Den QR-Code auf dem Label in den Rahmen halten.');
+      look();
+    } catch (error) {
+      stop();
+      say(error instanceof DOMException ? explain(error) : error.message, 'error');
+    } finally {
+      starting = false;
+    }
+  }
+
+  function stop() {
+    clearTimeout(timer);
+    if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
+    stream = null;
+    video.srcObject = null;
+    torchButton.hidden = true;
+  }
+
+  // The camera only runs while the page is in front; coming back with "back" starts it again.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stop(); else start();
+  });
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('pageshow', function (event) { if (event.persisted) start(); });
+  start();
+})();
