@@ -33,17 +33,41 @@ Es kann ein Server aus einer früheren Session oder aus dem Terminal des Nutzers
 ## Neu starten
 
 ```sh
-pkill -f 'manage.py runserver'
+pkill -f 'manage.p[y] runserver'
 ```
 
-Warten, bis `pgrep` nichts mehr findet, dann wie oben starten. Der Autoreloader lädt Python-Änderungen selbst neu; ein Neustart ist nötig nach Änderungen an `.env`, an installierten Paketen oder wenn der Server hängt.
+Die eckige Klammer ist nötig: ohne sie trifft `pkill -f` auch die eigene Shell, sobald der Befehl Teil einer längeren Zeile ist, und bricht sie ab (Exit 144). Warten, bis `pgrep` nichts mehr findet, dann wie oben starten. Der Autoreloader lädt Python-Änderungen selbst neu; ein Neustart ist nötig nach Änderungen an `.env`, an installierten Paketen oder wenn der Server hängt.
 
 ## Änderungen prüfen
 
 - Tests: `.venv/bin/python manage.py test 2>&1 | grep -E '^(Ran|OK|FAILED|FAIL|ERROR)'`.
-- Sichtprüfung ohne den Nutzer: `chromium --headless --disable-gpu --hide-scrollbars --window-size=1300,1000 --virtual-time-budget=8000 --screenshot=<scratchpad>/x.png '<url>'`, das Bild dann mit dem Read-Tool ansehen.
-- Druckansichten (`/cards/?c=…&copies=…&format=a6`): mit `--print-to-pdf=<scratchpad>/x.pdf --no-pdf-header-footer` rendern und die Seitenzahl und Kartenanzahl prüfen, nicht nur den Bildschirm-Screenshot.
-- Seiten hinter dem Login brauchen eine Session; dafür eine temporäre Session in der lokalen Datenbank anlegen und danach wieder löschen. Hilfsskripte gehören ins Scratchpad.
+- Sichtprüfung ohne den Nutzer: mit `browser.js` (nächster Punkt) einen Screenshot ins Scratchpad schreiben und mit dem Read-Tool ansehen.
+- Druckansichten (`/cards/?c=…&copies=…&format=a6`): mit `chromium --headless --print-to-pdf=$HOME/snap/chromium/common/x.pdf --no-pdf-header-footer` rendern (Zielpfad wegen des Snaps dort, danach löschen; die Seite braucht eine Session) und die Seitenzahl und Kartenanzahl prüfen, nicht nur den Bildschirm-Screenshot.
+- Seiten hinter dem Login (also fast alle): `browser.js` neben dieser Datei. Es legt eine temporäre Session in der lokalen Datenbank an, öffnet die Seite im Headless-Chromium, schreibt einen Screenshot und löscht die Session wieder. Aus dem Projektordner aufrufen:
+
+  ```sh
+  node .claude/skills/dev-server/browser.js --width 390 --height 800 /0001 <scratchpad>/x.png
+  ```
+
+  - `--width` unter 600 emuliert ein Telefon; für die Telefonansicht 390, für die breite 1300 (Standard).
+  - `--user <name>` meldet einen bestimmten Member an, sonst den ersten Superuser. Für Ansichten ohne Manager-Rechte einen Member ohne die Rolle nehmen.
+  - `--eval '<js>'` wertet vor dem Screenshot einen Ausdruck in der Seite aus und gibt ihn aus; `--wait <ms>` ist die Zeit bis dahin (Standard 2500).
+  - Ausgegeben werden immer die Adresse, auf der der Browser steht, und `width: 390 of 390`. Ist die erste Zahl größer, läuft etwas seitlich über.
+  - Der Screenshot zeigt nur den sichtbaren Ausschnitt; für weiter unten `--height` vergrößern.
+- Scanner (`/scan/`) prüfen: Chromium bekommt mit `--video <datei.y4m>` eine Kamera, die diese Datei zeigt. Ein Label als Video:
+
+  ```sh
+  .venv/bin/python manage.py shell -c "
+  from crates.labels import label_png
+  open('<scratchpad>/label.png','wb').write(label_png('https://crates.c-base.org/0001','0001'))"
+  ffmpeg -v error -y -loop 1 -i <scratchpad>/label.png -vf "scale=560:-1,pad=1280:720:(ow-iw)/2:(oh-ih)/2:gray" -t 1 -r 10 -pix_fmt yuv420p <scratchpad>/label.y4m
+  node .claude/skills/dev-server/browser.js --width 390 --wait 6000 --video <scratchpad>/label.y4m /scan/ <scratchpad>/scan.png
+  ```
+
+  Steht `href` danach auf `/0001`, hat der Scanner den Code gelesen. Die Adresse im Label muss zu `PUBLIC_BASE_URL` aus der `.env` oder zu `127.0.0.1:8000` passen, sonst lehnt er sie ab. Desktop-Chromium hat keinen `BarcodeDetector`; geprüft wird so der jsQR-Weg, nicht der von Chrome auf Android.
+- Chromium ist hier ein Snap: Es liest und schreibt nur unter `~/snap/chromium/common/`, nicht im Scratchpad unter `/tmp`. `browser.js` kopiert das Video deshalb dorthin und holt den Screenshot über das DevTools-Protokoll; `--screenshot=<scratchpad>/…` direkt an `chromium` landet nicht im Scratchpad.
+- Zeigt die Seite nach einer Template-Änderung den alten Stand, läuft der Server mit `--noreload`: Dann hält Django die Templates im Cache und braucht einen Neustart. Ohne `--noreload` starten.
+- Weitere Hilfsskripte gehören ins Scratchpad.
 - Meldet der Nutzer nach einer CSS- oder JS-Änderung den alten Stand, zuerst Shift-Reload vorschlagen: der Browser hält statische Dateien im Cache.
 
 ## Benutzer und Daten
