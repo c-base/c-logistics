@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Vorlagen{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="flex-grow-1 m-0">Vorlagen</h1>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{% url 'crates:template-create' %}">Neue Vorlage</a>
+  </div>
+</div>
+<p class="muted">Eine Vorlage füllt das Formular für neue Crates vor – auch für mehrere auf einmal, über „Anzahl“.</p>
+{% for template in object_list %}
+<div class="card transparent mb-2">
+  <div class="card-body template-row">
+    <div class="template-facts">
+      <div><strong class="text-white">{{ template.label }}</strong></div>
+      <div class="muted">
+        {{ template.name }} · {{ template.crate_type }}
+        · {{ template.responsible.all|join:", " }}
+        {% if template.location %}· {{ template.location }}{% endif %}
+      </div>
+      {% if template.tags.all %}<div class="tags">{% for tag in template.tags.all %}<span class="tag"><span class="scope">{{ tag.scope }}:</span>{{ tag.value }}</span>{% endfor %}</div>{% endif %}
+    </div>
+    <div class="template-acts">
+      <a class="btn btn-secondary" href="{% url 'crates:create' %}?template={{ template.pk }}">Crate anlegen</a>
+      <a class="icon-btn" href="{% url 'crates:template-update' template.pk %}" title="Vorlage bearbeiten" aria-label="Vorlage {{ template.label }} bearbeiten">{% include "crates/icons/pencil.svg" %}</a>
+      <form method="post" action="{% url 'crates:template-delete' template.pk %}" onsubmit="return confirm('Vorlage „{{ template.label|escapejs }}“ löschen?')">
+        {% csrf_token %}<button class="icon-btn danger" title="Vorlage löschen" aria-label="Vorlage {{ template.label }} löschen">{% include "crates/icons/trash.svg" %}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% empty %}
+<p class="muted">Noch keine Vorlagen.</p>
+{% endfor %}
+{% endblock %}

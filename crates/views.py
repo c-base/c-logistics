@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Count, Q
 from django.contrib import messages
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
@@ -16,12 +17,12 @@ from django.utils.formats import date_format
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import generic
 
-from .forms import CrateForm, ItemForm
+from .forms import CrateForm, CrateTemplateForm, ItemForm
 from .history import Contents, recording, restore, revisions_of, snapshot
 from .labels import FONTS, label_png, labels_pdf, labels_ql_raster, public_url
 from members.models import Member
 
-from .models import DEV_NULL_CODE, Crate, Item, Location, Photo, Tag, normalize_code
+from .models import DEV_NULL_CODE, Crate, CrateTemplate, Item, Location, Photo, Tag, normalize_code
 from .photos import PhotoError
 from .reminders import make_plan, send_reminders
 
@@ -90,6 +91,11 @@ class CrateLookupMixin:
         return get_object_or_404(self.get_queryset(), code=normalize_code(self.kwargs['code']))
 
 
+def picked_codes(request):
+    """The IDs the list is narrowed to (?c=0001&c=0002), e.g. the crates just created together."""
+    return {normalize_code(code) for code in request.GET.getlist('c') if re.fullmatch(r'[0-9A-Fa-f]{1,4}', code)}
+
+
 def selected_tags(request):
     """The tags being filtered by (?tag=eva:40c3&tag=transport:1), without duplicates."""
     names = [name.strip().lower() for name in request.GET.getlist('tag') if name.strip()]
@@ -115,6 +121,8 @@ def filtered_crates(request):
             | Q(tags__scope__icontains=query)
             | Q(tags__value__icontains=query)
         ).distinct()
+    if request.GET.getlist('c'):
+        qs = qs.filter(code__in=picked_codes(request))
     if request.GET.get('mine'):
         qs = qs.filter(responsible=request.user)
     if request.GET.get('attention'):
@@ -140,6 +148,8 @@ class CrateListView(LoginRequiredMixin, generic.ListView):
         context['attention'] = bool(self.request.GET.get('attention'))
         context['tags'] = Tag.objects.all()
         context['selected_tags'] = selected_tags(self.request)
+        # crates the list is narrowed to come checked, ready for printing their labels
+        context['picked'] = picked_codes(self.request)
         # for "previous" and "next": all filters except the page
         params = self.request.GET.copy()
         params.pop('page', None)
@@ -642,16 +652,20 @@ class CrateFormMixin:
 class CrateCreateView(ManagerRequiredMixin, CrateFormMixin, generic.CreateView):
     """For now only managers create new crates; every member may still edit.
 
-    /new/?from=<ID> starts with the details of an existing crate: a clone. It
-    gets its own ID, and on request a copy of the items. Photos and the
-    attention flag describe the one box and stay with it.
+    /new/?template=<number> starts with what a template says, /new/?from=<ID>
+    with the details of an existing crate: a clone. A clone gets, on request, a
+    copy of the items; photos and the attention flag describe the one box and
+    stay with it.
+
+    "Anzahl" creates the same crate several times, each with its own ID. The
+    list then shows exactly these, checked for printing their labels.
     """
 
     model = Crate
 
     @cached_property
     def source(self):
-        """The crate being cloned, or None for an empty form."""
+        """The crate being cloned, or None."""
         value = self.request.GET.get('from')
         if value is None:
             return None
@@ -659,35 +673,107 @@ class CrateCreateView(ManagerRequiredMixin, CrateFormMixin, generic.CreateView):
             raise Http404('Diese Crate lässt sich nicht klonen.')
         return get_object_or_404(Crate, code=normalize_code(value))
 
+    @cached_property
+    def template(self):
+        """The template the form starts with, or None. Cloning takes precedence."""
+        value = self.request.GET.get('template')
+        if value is None or self.source is not None:
+            return None
+        if not value.isdecimal():
+            raise Http404('Diese Vorlage gibt es nicht.')
+        return get_object_or_404(CrateTemplate, pk=value)
+
     def get_initial(self):
-        source = self.source
-        if source is None:
+        start = self.source or self.template
+        if start is None:
             return {'responsible': [self.request.user.pk]}
         return {
-            'name': source.name, 'description': source.description, 'crate_type': source.crate_type_id,
-            'location': source.location_id,
-            'responsible': list(source.responsible.values_list('pk', flat=True)),
-            'tags': list(source.tags.values_list('pk', flat=True)),
+            'name': start.name, 'description': start.description, 'crate_type': start.crate_type_id,
+            'location': start.location_id,
+            'responsible': list(start.responsible.values_list('pk', flat=True)),
+            'tags': list(start.tags.values_list('pk', flat=True)),
         }
 
     def get_form_kwargs(self):
-        return {**super().get_form_kwargs(), 'source': self.source}
+        return {**super().get_form_kwargs(), 'source': self.source, 'batch': True}
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(source=self.source, **kwargs)
+        context = super().get_context_data(source=self.source, template=self.template, **kwargs)
+        if self.source is None:
+            context['crate_templates'] = CrateTemplate.objects.all()
+        return context
 
     def form_valid(self, form):
-        response = super().form_valid(form)
-        source, comment = self.source, 'Crate angelegt'
+        source, template, comment = self.source, self.template, 'Crate angelegt'
         if source is not None:
             comment = f'Crate angelegt als Kopie von {source.code}'
-            if form.cleaned_data.get('copy_items'):
-                Item.objects.bulk_create(
-                    Item(crate=self.object, name=item.name, quantity=item.quantity, note=item.note)
-                    for item in source.items.all()
-                )
-        snapshot(self.request.user, comment, self.object)
-        return response
+        elif template is not None:
+            comment = f'Crate angelegt aus Vorlage „{template.label}“'
+        items = list(source.items.all()) if source is not None and form.cleaned_data.get('copy_items') else []
+        # all of them or none: half a stack would leave IDs behind that nobody expects
+        with transaction.atomic():
+            self.object = form.save()
+            crates = [self.object]
+            for _ in range((form.cleaned_data.get('count') or 1) - 1):
+                crate = Crate.objects.create(**{
+                    field: getattr(self.object, field)
+                    for field in ('name', 'description', 'crate_type', 'location', 'needs_attention', 'attention_note')
+                })
+                crate.responsible.set(form.cleaned_data['responsible'])
+                crate.tags.set(form.cleaned_data['tags'])
+                crates.append(crate)
+            Item.objects.bulk_create(
+                Item(crate=crate, name=item.name, quantity=item.quantity, note=item.note)
+                for crate in crates for item in items
+            )
+        snapshot(self.request.user, comment, *crates)
+        if len(crates) == 1:
+            return redirect(self.object)
+        messages.success(self.request, f'{len(crates)} Crates angelegt: {crates[0].code} bis {crates[-1].code}.')
+        return redirect(f"{reverse('crates:list')}?{'&'.join(f'c={crate.code}' for crate in crates)}")
+
+
+class TemplateListView(ManagerRequiredMixin, generic.ListView):
+    """Managers keep the templates for new crates: /templates/"""
+
+    template_name = 'crates/template_list.html'
+
+    def get_queryset(self):
+        return CrateTemplate.objects.select_related('crate_type', 'location').prefetch_related('responsible', 'tags')
+
+
+class TemplateFormMixin(ManagerRequiredMixin):
+    model = CrateTemplate
+    form_class = CrateTemplateForm
+    template_name = 'crates/template_form.html'
+    success_url = reverse_lazy('crates:templates')
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), 'user': self.request.user}
+
+
+class TemplateCreateView(TemplateFormMixin, generic.CreateView):
+    def get_initial(self):
+        # like the form itself: nobody chosen means "unbecannt"
+        return {'responsible': [Member.unknown().pk]}
+
+    def form_valid(self, form):
+        messages.success(self.request, f'Vorlage „{form.instance.label}“ angelegt.')
+        return super().form_valid(form)
+
+
+class TemplateUpdateView(TemplateFormMixin, generic.UpdateView):
+    pass
+
+
+class TemplateDeleteView(ManagerRequiredMixin, generic.DeleteView):
+    model = CrateTemplate
+    http_method_names = ['post']
+    success_url = reverse_lazy('crates:templates')
+
+    def form_valid(self, form):
+        messages.success(self.request, f'Vorlage „{self.object.label}“ gelöscht.')
+        return super().form_valid(form)
 
 
 class CrateUpdateView(LoginRequiredMixin, CrateLookupMixin, CrateFormMixin, generic.UpdateView):
@@ -698,12 +784,15 @@ class CrateUpdateView(LoginRequiredMixin, CrateLookupMixin, CrateFormMixin, gene
             return super().form_valid(form)
 
 
-class CrateDeleteView(LoginRequiredMixin, CrateLookupMixin, generic.DeleteView):
+class CrateDeleteView(ManagerRequiredMixin, CrateLookupMixin, generic.DeleteView):
+    """Only managers delete crates; all other logged-in users get 403."""
+
     success_url = reverse_lazy('crates:list')
 
     def dispatch(self, request, *args, **kwargs):
         # /dev/null stays: neither the question nor the deletion is offered for it
-        if request.user.is_authenticated and normalize_code(kwargs['code']) == DEV_NULL_CODE:
+        is_manager = request.user.is_authenticated and request.user.is_manager
+        if is_manager and normalize_code(kwargs['code']) == DEV_NULL_CODE:
             crate = self.get_object()
             messages.error(request, f'{DEV_NULL_CODE} ist /dev/null und lässt sich nicht löschen.')
             return redirect(crate)

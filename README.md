@@ -265,12 +265,27 @@ Beim Provider als Redirect-URI eintragen: `<PUBLIC_BASE_URL>/accounts/oidc/callb
 - Neue Crates legen vorerst nur Manager an („neue crate“ in der Navigation,
   `/new/`); alle anderen bekommen dort 403. Bearbeiten, Inhalt und Fotos
   pflegen darf weiter jeder Member.
+- Auch das Löschen einer Crate ist Managern vorbehalten („Crate löschen …“
+  unter dem Bearbeiten-Formular); alle anderen sehen den Link nicht und
+  bekommen unter `/<ID>/delete/` 403. Inhaltspositionen und Fotos entfernen
+  darf weiter jeder Member.
 - Klonen: „Klonen“ in der Detailansicht und das Kopier-Symbol rechts in der
   Liste öffnen das Formular für eine neue Crate mit den Angaben der
   vorhandenen (`/new/?from=<ID>`). Angelegt wird erst beim Speichern, mit
   eigener ID. Der Inhalt kommt mit, wenn der Haken „Inhalt mitkopieren“
   gesetzt bleibt; Fotos und „Needs attention“ bleiben beim Original. Wie das
   Anlegen ist das Klonen Managern vorbehalten.
+- Vorlagen: Über dem Formular für eine neue Crate stehen die Vorlagen zur
+  Auswahl (`/new/?template=<Nummer>`); eine Vorlage füllt Bezeichnung,
+  Beschreibung, Typ, Verantwortliche, Lagerort und Tags vor. Mitgeliefert wird
+  „leer“ mit „unbecannt“ als Verantwortlichem. Manager pflegen die Vorlagen
+  unter „vorlagen“ in der Navigation (`/templates/`). Crates behalten keine
+  Verbindung zu ihrer Vorlage: Wer sie ändert oder löscht, ändert keine Crate.
+- Mehrere auf einmal: „Anzahl“ im Formular für eine neue Crate (1 bis 50)
+  legt dieselbe Crate mehrfach an, jede mit eigener ID – mit Vorlage, als Klon
+  oder ohne beides. Entweder entstehen alle oder keine. Danach zeigt die Liste
+  genau die neuen Crates, schon angehakt (`/?c=0010&c=0011`), sodass sich
+  ihre Labels in einem Rutsch drucken lassen.
 - Jede Person bekommt eine Mail mit allen ihren betroffenen Crates: ID,
   Bezeichnung, Bemerkung zum Problem und Link. Der Text ist fest
   (`crates/reminders.py`). Antworten gehen an den Manager, der sie ausgelöst hat.

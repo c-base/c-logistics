@@ -103,6 +103,13 @@ a.tag:hover { border-color: var(--cl-accent); text-decoration: none; }
 .tag-edit { display: flex; gap: 0.5rem; flex: 1 1 16rem; min-width: 0; max-width: 30rem; }
 .tag-edit input { flex: 1 1 auto; min-width: 0; }
 .tag-edit .btn { flex: none; }
+/* Templates: the selection above the form for a new crate, and their list */
+.template-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.template-pick .tag.active { border-color: var(--cl-accent); background: var(--cl-accent-soft); color: var(--cl-bright); }
+.count-field { max-width: 7rem; }
+.template-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+.template-facts { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.template-acts { display: flex; align-items: center; gap: 0.5rem; }
 /* Managing locations: name and description side by side, stacked on the phone */
 .location-edit { display: flex; flex-wrap: wrap; gap: 0.5rem; flex: 1 1 24rem; min-width: 0; }
 .location-edit input { flex: 1 1 12rem; min-width: 0; }

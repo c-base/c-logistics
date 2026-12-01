@@ -22,7 +22,7 @@ from reversion.models import Revision
 
 from .history import revisions_of
 from .labels import FONTS, labels_ql_raster, nfc_logo, public_url, render_label
-from .models import Crate, CrateType, Item, Location, Photo, Tag, format_code
+from .models import Crate, CrateTemplate, CrateType, Item, Location, Photo, Tag, format_code
 
 
 def box(height=320, color='grau'):
@@ -191,6 +191,95 @@ class CrateTests(TestCase):
         for code in ('0FFF', '0000', 'zzzz', ''):
             self.assertEqual(self.client.get(f'{url}?from={code}').status_code, 404, code)
         self.assertNotContains(self.client.get(reverse('crates:detail', args=['0000'])), '?from=')
+
+    def test_template_leer_exists_and_fills_the_form(self):
+        self.make_manager()
+        template = CrateTemplate.objects.get(label='leer')
+        self.assertEqual([member.username for member in template.responsible.all()], ['unbecannt'])
+        # the form for a new crate offers the templates
+        url = f"{reverse('crates:create')}?template={template.pk}"
+        self.assertContains(self.client.get(reverse('crates:create')), f'href="{url}"')
+        form = self.client.get(url).context['form']
+        self.assertEqual(form['name'].value(), 'leer')
+        self.assertEqual(form['crate_type'].value(), CrateType.custom().pk)
+        self.assertEqual(form['responsible'].value(), [get_user_model().unknown().pk])
+
+        response = self.client.post(url, {'name': 'leer', 'crate_type': CrateType.custom().pk, 'count': '1'})
+        crate = Crate.objects.order_by('-code').first()
+        self.assertRedirects(response, crate.get_absolute_url())
+        self.assertEqual([member.username for member in crate.responsible.all()], ['unbecannt'])
+        self.assertEqual(revisions_of(crate).first().comment, 'Crate angelegt aus Vorlage „leer“')
+        for value in ('999999', 'x'):
+            self.assertEqual(self.client.get(f"{reverse('crates:create')}?template={value}").status_code, 404)
+
+    def test_count_creates_several_crates_and_shows_them_checked(self):
+        self.make_manager()
+        tag = Tag.objects.create(scope='eva', value='40c3')
+        before = set(Crate.objects.values_list('code', flat=True))
+        response = self.client.post(reverse('crates:create'), {
+            'name': 'leer', 'crate_type': box().pk, 'tags': [tag.pk], 'count': '3',
+        }, follow=True)
+        created = list(Crate.objects.exclude(code__in=before).order_by('code'))
+        self.assertEqual(len(created), 3)
+        self.assertEqual(len({crate.code for crate in created}), 3)
+        for crate in created:
+            self.assertEqual((crate.name, crate.crate_type), ('leer', box()))
+            self.assertEqual(list(crate.tags.all()), [tag])
+            self.assertEqual([member.username for member in crate.responsible.all()], ['unbecannt'])
+            self.assertEqual(revisions_of(crate).count(), 1)
+        # the list shows exactly these, checked for printing
+        target = f"{reverse('crates:list')}?{'&'.join(f'c={crate.code}' for crate in created)}"
+        self.assertRedirects(response, target)
+        page = response
+        self.assertEqual([crate.code for crate in page.context['object_list']], [crate.code for crate in created])
+        self.assertContains(page, ' checked aria-label=', count=3)
+        self.assertContains(page, f'3 Crates angelegt: {created[0].code} bis {created[-1].code}.')
+
+    def test_count_has_limits_and_copies_items_into_every_clone(self):
+        self.make_manager()
+        number = Crate.objects.count()
+        for count in ('0', '51'):
+            response = self.client.post(reverse('crates:create'), {'name': 'zu viele', 'crate_type': box().pk, 'count': count})
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(Crate.objects.count(), number)
+        url = f"{reverse('crates:create')}?from={self.crate.code}"
+        self.client.post(url, {'name': 'Kabelkiste', 'crate_type': box().pk, 'copy_items': 'on', 'count': '2'})
+        clones = Crate.objects.filter(name='Kabelkiste').exclude(pk=self.crate.pk)
+        self.assertEqual([crate.items.get().name for crate in clones], ['HDMI-Kabel', 'HDMI-Kabel'])
+        # editing a crate offers no count
+        self.assertNotContains(self.client.get(reverse('crates:update', args=[self.crate.code])), 'name="count"')
+
+    def test_managers_keep_the_templates(self):
+        urls = [reverse('crates:templates'), reverse('crates:template-create')]
+        for url in urls:
+            self.assertEqual(self.client.get(url).status_code, 403)
+        self.make_manager()
+        for url in urls:
+            self.assertEqual(self.client.get(url).status_code, 200)
+        location = Location.objects.create(name='Mainhall')
+        response = self.client.post(reverse('crates:template-create'), {
+            'label': 'Kabel', 'name': 'Kabelkiste', 'crate_type': box().pk, 'location': location.pk,
+            'responsible': [self.member.pk],
+        })
+        self.assertRedirects(response, reverse('crates:templates'))
+        template = CrateTemplate.objects.get(label='Kabel')
+        self.assertEqual((template.name, template.location, list(template.responsible.all())), ('Kabelkiste', location, [self.member]))
+        self.assertContains(self.client.get(reverse('crates:templates')), 'Kabelkiste')
+        # a second one of the same name is refused
+        self.client.post(reverse('crates:template-create'), {'label': 'Kabel', 'name': 'x', 'crate_type': box().pk})
+        self.assertEqual(CrateTemplate.objects.filter(label='Kabel').count(), 1)
+
+        edit = reverse('crates:template-update', args=[template.pk])
+        self.assertEqual(self.client.get(edit).status_code, 200)
+        self.client.post(edit, {'label': 'Kabel', 'name': 'Strippen', 'crate_type': box().pk})
+        template.refresh_from_db()
+        self.assertEqual(template.name, 'Strippen')
+        self.assertEqual([member.username for member in template.responsible.all()], ['unbecannt'])
+
+        delete = reverse('crates:template-delete', args=[template.pk])
+        self.assertEqual(self.client.get(delete).status_code, 405)
+        self.assertRedirects(self.client.post(delete), reverse('crates:templates'))
+        self.assertFalse(CrateTemplate.objects.filter(label='Kabel').exists())
 
     def test_scanner_page(self):
         url = reverse('crates:scan')
@@ -439,6 +528,7 @@ class CrateTests(TestCase):
         self.assertEqual(self.client.post(url, {'action': 'delete', 'location': shelf.pk}).status_code, 404)
 
     def test_dev_null_cannot_be_deleted(self):
+        self.make_manager()
         dev_null = Crate.objects.get(code='0000')
         url = reverse('crates:delete', args=['0000'])
         # no link in the form, and neither the question nor the deletion behind the address
@@ -642,8 +732,19 @@ class CrateTests(TestCase):
         self.client.post(reverse('crates:item-delete', args=[item.pk]))
         self.assertFalse(self.crate.items.filter(name='Netzteil').exists())
 
-    def test_delete_crate(self):
-        self.client.post(reverse('crates:delete', args=[self.other_crate.code]))
+    def test_only_managers_delete_crates(self):
+        url = reverse('crates:delete', args=[self.other_crate.code])
+        form = reverse('crates:update', args=[self.other_crate.code])
+        # no link, no question, no deleting - not even for /dev/null's refusal
+        self.assertNotContains(self.client.get(form), url)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.assertEqual(self.client.get(reverse('crates:delete', args=['0000'])).status_code, 403)
+        self.assertTrue(Crate.objects.filter(pk=self.other_crate.pk).exists())
+        self.make_manager()
+        self.assertContains(self.client.get(form), url)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.post(url)
         self.assertFalse(Crate.objects.filter(pk=self.other_crate.pk).exists())
 
     @override_settings(PUBLIC_BASE_URL='https://crates.example.org')

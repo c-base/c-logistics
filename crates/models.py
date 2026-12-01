@@ -255,6 +255,33 @@ class Crate(models.Model):
                 crate.tags.set(tags)
 
 
+class CrateTemplate(models.Model):
+    """What a new crate starts with, e.g. "leer": an empty box that belongs to "unbecannt".
+
+    Managers keep the templates under "vorlagen". A template only fills in the
+    form for a new crate (see CrateCreateView); crates made from it keep no link
+    to it, so changing or deleting a template changes no crate.
+    """
+
+    label = models.CharField('Name der Vorlage', max_length=100, unique=True)
+    name = models.CharField('Bezeichnung', max_length=200, help_text='So heißen die Crates, die aus der Vorlage entstehen.')
+    description = models.TextField('Beschreibung', blank=True)
+    crate_type = models.ForeignKey(CrateType, verbose_name='Typ', null=True, on_delete=models.PROTECT, related_name='+')
+    responsible = models.ManyToManyField(settings.AUTH_USER_MODEL, verbose_name='Verantwortliche', related_name='+')
+    location = models.ForeignKey(
+        Location, verbose_name='Lagerort', null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+    tags = models.ManyToManyField(Tag, verbose_name='Tags', blank=True, related_name='+')
+
+    class Meta:
+        verbose_name = 'Vorlage'
+        verbose_name_plural = 'Vorlagen'
+        ordering = ['label']
+
+    def __str__(self):
+        return self.label
+
+
 class Item(models.Model):
     crate = models.ForeignKey(Crate, verbose_name='Cargo Crate', on_delete=models.CASCADE, related_name='items')
     name = models.CharField('Bezeichnung', max_length=200)

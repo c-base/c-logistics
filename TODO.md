@@ -53,8 +53,9 @@ Priorisiert: oben steht, was den Betrieb blockiert. Erledigtes abhaken oder lös
 
 ## P2 – fachliche Entscheidungen
 
-- [ ] **Rechte**: Darf jeder angemeldete Member jede Crate bearbeiten und
-      löschen (aktuell ja) oder nur Verantwortliche / Admins?
+- [ ] **Rechte**: Darf jeder angemeldete Member jede Crate bearbeiten
+      (aktuell ja) oder nur Verantwortliche / Admins? Crates löschen dürfen
+      nur noch Manager; Inhaltspositionen und Fotos entfernen weiter alle.
 - [ ] **Zugang einschränken**: Aktuell wird jeder Member, den der Provider
       durchlässt. Zugang und Admin-Rechte an eine OIDC-Gruppe koppeln?
 - [ ] **Lesen ohne Login**: Soll eine gescannte Crate ohne Anmeldung sichtbar
@@ -104,8 +105,7 @@ Priorisiert: oben steht, was den Betrieb blockiert. Erledigtes abhaken oder lös
 - [x] Fotos von Crate und Inhalt.
 - [x] QR-Codes der Labels direkt in der App scannen (`/scan/`).
 - [x] Crates klonen (`/new/?from=<ID>`, nur Manager).
-- [ ] Vorlagen für neue Crates, z. B. „leer“ mit „unbecannt“ als
-      Verantwortlichem: eigenes Modell, von Managern gepflegt, füllt das
-      Formular wie das Klonen vor (`/new/?template=…`). Noch offen: ob Vorlagen
-      Inhaltspositionen tragen und ob sich mehrere Crates auf einmal aus einer
-      Vorlage anlegen lassen (ein Stapel leerer Kisten samt Labels).
+- [x] Vorlagen für neue Crates (`/templates/`, mitgeliefert: „leer“ mit
+      „unbecannt“) und mehrere Crates auf einmal anlegen („Anzahl“).
+- [ ] Vorlagen mit Inhaltspositionen (z. B. „Standard-Kabelkiste“) und
+      „Als Vorlage speichern“ an einer vorhandenen Crate.
