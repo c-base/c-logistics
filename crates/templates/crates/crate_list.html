@@ -46,7 +46,7 @@
   <a href="{% url 'crates:packlist' %}{% if filter_query %}?{{ filter_query }}{% endif %}">Packliste</a>
   <a href="{% url 'crates:packlist' %}?{% if filter_query %}{{ filter_query }}&amp;{% endif %}format=csv">CSV</a>
   <a href="{% url 'crates:packlist' %}?{% if filter_query %}{{ filter_query }}&amp;{% endif %}format=md">Markdown</a>
-  {% if selected_tags %}<a href="{% url 'crates:list' %}">Filter aufheben</a>{% endif %}
+  {% if selected_tags or picked %}<a href="{% url 'crates:list' %}">{% if picked %}alle Crates zeigen{% else %}Filter aufheben{% endif %}</a>{% endif %}
 </p>
 {% endif %}
 <form method="get" action="{% url 'crates:print' %}" class="crate-select">
@@ -59,7 +59,7 @@
 {% for crate in object_list %}
   <div class="crate-row mb-2">
     <label class="pick" title="zum Drucken auswählen">
-      <input type="checkbox" name="c" value="{{ crate.code }}" aria-label="{{ crate.code }} {{ crate.name }} zum Drucken auswählen" class="visually-hidden"><span class="mark"></span>
+      <input type="checkbox" name="c" value="{{ crate.code }}"{% if crate.code in picked %} checked{% endif %} aria-label="{{ crate.code }} {{ crate.name }} zum Drucken auswählen" class="visually-hidden"><span class="mark"></span>
     </label>
     <a class="card transparent" href="{{ crate.get_absolute_url }}">
       <div class="card-body{% if crate.photos.all %} with-thumbs{% endif %}">

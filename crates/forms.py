@@ -4,7 +4,7 @@ from django.db.models import Case, When
 
 from members.models import Member
 
-from .models import Crate, CrateType, Item, Tag
+from .models import Crate, CrateTemplate, CrateType, Item, Tag
 
 
 class BootstrapFormMixin:
@@ -46,8 +46,19 @@ class CrateForm(BootstrapFormMixin, forms.ModelForm):
             'tags': forms.CheckboxSelectMultiple,
         }
 
-    def __init__(self, *args, user=None, source=None, **kwargs):
+    # How many crates one submit of the form for a new crate may create.
+    MAX_COUNT = 50
+
+    def __init__(self, *args, user=None, source=None, batch=False, **kwargs):
         super().__init__(*args, **kwargs)
+        # Creating (see CrateCreateView): the same crate several times, each with its own ID.
+        if batch:
+            self.fields['count'] = forms.IntegerField(
+                label='Anzahl', min_value=1, max_value=self.MAX_COUNT, initial=1, required=False,
+                help_text='Mehr als 1 legt mehrere gleiche Crates an, jede mit eigener ID – z. B. für einen Stapel leerer Kisten.',
+                # added after BootstrapFormMixin went over the fields, so the class is set here
+                widget=forms.NumberInput(attrs={'inputmode': 'numeric', 'class': 'form-control count-field'}),
+            )
         # Cloning (see CrateCreateView): the items of the source crate come along unless unchecked.
         count = source.items.count() if source is not None else 0
         if count:
@@ -107,6 +118,14 @@ class CrateForm(BootstrapFormMixin, forms.ModelForm):
         """"unbecannt" applies exactly when no member is responsible."""
         known = [member for member in self.cleaned_data['responsible'] if member.pk != self.unknown.pk]
         return known or [self.unknown]
+
+
+class CrateTemplateForm(CrateForm):
+    """A template has the fields of a crate that can be decided in advance, and a name of its own."""
+
+    class Meta(CrateForm.Meta):
+        model = CrateTemplate
+        fields = ['label', 'name', 'description', 'crate_type', 'responsible', 'location', 'tags']
 
 
 class ItemForm(BootstrapFormMixin, forms.ModelForm):

@@ -2,15 +2,23 @@
 {% load static %}
 {% block title %}{% if object %}{{ object.name }} bearbeiten{% else %}Neue Crate{% endif %}{% endblock %}
 {% block content %}
+{% block heading %}
 <h1>{% if object %}{{ object.name }} bearbeiten{% else %}Neue Crate{% endif %}</h1>
+{% if crate_templates %}
+<p class="template-pick"><span class="muted">Vorlage:</span>
+  {% for choice in crate_templates %}<a class="tag{% if choice.pk == template.pk %} active{% endif %}" href="{% url 'crates:create' %}?template={{ choice.pk }}"{% if choice.pk == template.pk %} aria-current="true"{% endif %}>{{ choice.label }}</a>{% endfor %}
+  {% if template %}<a href="{% url 'crates:create' %}">ohne Vorlage</a>{% endif %}
+</p>
+{% endif %}
 {% if source %}<p>Kopie von <a href="{{ source.get_absolute_url }}"><span class="code">{{ source.code }}</span> {{ source.name }}</a>. Die neue Crate bekommt eine eigene ID; Fotos und „Needs attention“ bleiben beim Original.</p>{% endif %}
+{% endblock %}
 <form method="post" class="card transparent">
   <div class="card-body">
     {% csrf_token %}
     {{ form }}
     <div class="actions">
       <button class="btn btn-primary">Speichern</button>
-      <a class="btn btn-secondary" href="{% if object %}{{ object.get_absolute_url }}{% elif source %}{{ source.get_absolute_url }}{% else %}{% url 'crates:list' %}{% endif %}">Abbrechen</a>
+      <a class="btn btn-secondary" href="{% block cancel_url %}{% if object %}{{ object.get_absolute_url }}{% elif source %}{{ source.get_absolute_url }}{% else %}{% url 'crates:list' %}{% endif %}{% endblock %}">Abbrechen</a>
     </div>
   </div>
 </form>
@@ -165,7 +173,9 @@
     document.addEventListener('click', function (event) { if (!add.contains(event.target)) show([]); });
   })();
 </script>
-{% if object and not object.is_dev_null %}
+{% block below %}
+{% if object and not object.is_dev_null and user.is_manager %}
 <p class="mt-3"><a href="{% url 'crates:delete' object.code %}">Crate löschen …</a></p>
 {% endif %}
+{% endblock %}
 {% endblock %}

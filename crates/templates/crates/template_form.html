@@ -1,0 +1,9 @@
+{% extends "crates/crate_form.html" %}
+{# The form of a crate with other headings: fields and scripts are the same. #}
+{% block title %}{% if object %}Vorlage „{{ object.label }}“ bearbeiten{% else %}Neue Vorlage{% endif %}{% endblock %}
+{% block heading %}
+<h1>{% if object %}Vorlage „{{ object.label }}“ bearbeiten{% else %}Neue Vorlage{% endif %}</h1>
+<p class="muted">Eine Vorlage füllt das Formular für neue Crates vor. Crates, die schon aus ihr entstanden sind, ändern sich nicht mit.</p>
+{% endblock %}
+{% block cancel_url %}{% url 'crates:templates' %}{% endblock %}
+{% block below %}{% endblock %}
