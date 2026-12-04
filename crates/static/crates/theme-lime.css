@@ -1,0 +1,15 @@
+/* Colour variant "lime": what c-logistics needs beyond the theme.
+
+   The variant itself – the regular theme with a green accent instead of the
+   blue one – comes from c-base-bootstrap (css/c-base-lime.css), the choice
+   from js/c-base-theme.js. It applies as long as
+   <html data-cbase-theme="lime"> is set. */
+
+:root[data-cbase-theme="lime"] {
+  /* Colours from app.css */
+  --cl-accent: #00ff00;
+  --cl-primary: #00ff00;
+  --cl-field-border: #00ff00;
+  --cl-accent-dim: #008c00;
+  --cl-accent-soft: rgba(0, 255, 0, 0.2);
+}

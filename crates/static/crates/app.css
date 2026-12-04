@@ -233,6 +233,18 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .search-col:focus-within input, .search-col:focus-within button, .search-col:focus-within a { border-color: var(--cl-bright); }
 .list-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
 
+/* Pager above and below the crate list: icons for first, previous, next and last,
+   numbers for the pages around the current one */
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0.75rem 0; }
+.pager a, .pager .current, .pager .off { display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2.4rem; height: 2.4rem; padding: 0 0.4rem; border: 1px solid var(--cl-line); border-radius: 0.25rem;
+  color: var(--cl-accent); text-decoration: none; font-variant-numeric: tabular-nums; }
+.pager a:hover, .pager a:focus-visible { border-color: var(--cl-primary); color: var(--cl-bright); outline: none; }
+.pager .current { border-color: var(--cl-primary); background: var(--cl-accent-soft); color: var(--cl-bright); font-weight: 700; }
+.pager .off { color: var(--cl-muted); opacity: 0.5; }
+.pager .of { margin-left: 0.5rem; }
+@media (max-width: 575.98px) { .pager .far { display: none; } }
+
 /* Photos of the contents: thumbnails in a grid, two side by side on the phone */
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
 .photos figure { margin: 0; min-width: 0; }

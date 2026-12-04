@@ -325,17 +325,20 @@ Bootstrap-5-Fassung (Bootswatch Cyborg 5.3.8 plus `bootstrap.custom.css`).
 - `crates/static/crates/app.css` ergänzt nur, was c-logistics eigen ist:
   Eingabefelder im Stil von `.terminal`, das abgedunkelte Stationsbild als
   Hintergrund, die Inhaltstabelle und Anpassungen für Smartphones.
-- **Farbvariante „amber“:** „theme: blau“ in der Navigation schaltet auf
-  Bernstein auf Schwarz um, in Anlehnung an das c-beam KI-Interface
-  (<https://ai.cbrp3.c-base.org/>), und wieder zurück. Die Wahl wird am
+- **Farbvarianten „amber“ und „lime“:** Das Menü „theme: blau“ in der
+  Navigation bietet neben dem blauen Theme zwei Varianten an: „amber“,
+  Bernstein auf Schwarz in Anlehnung an das c-beam KI-Interface
+  (<https://ai.cbrp3.c-base.org/>), und „lime“, das gewohnte Theme mit Grün
+  statt Blau als Akzentfarbe. Die Wahl wird am
   Konto gespeichert und gilt damit in jedem Browser, in dem man angemeldet
   ist – auch wenn ein QR-Code oder NFC-Tag die Crate woanders öffnet als in
   der installierten App. Ohne Anmeldung merkt sie sich nur der Browser.
   Dasselbe gilt für die auf- und zugeklappten Abschnitte der Detailansicht:
   sie gelten für alle Crates, getrennt für Telefon und breite Bildschirme.
-  Die Variante gehört zum Theme
-  (`css/c-base-amber.css`, `js/c-base-theme.js`, `fonts/Orbitron.ttf`);
-  `crates/static/crates/theme-amber.css` setzt dazu nur die Farbvariablen aus
+  Die Varianten gehören zum Theme
+  (`css/c-base-amber.css`, `css/c-base-lime.css`, `js/c-base-theme.js`,
+  `fonts/Orbitron.ttf`); `crates/static/crates/theme-amber.css` und
+  `theme-lime.css` setzen dazu nur die Farbvariablen aus
   `app.css` neu. Die Druckansichten bleiben, wie sie sind.
 - Formulare bekommen ihr Bootstrap-Markup über `BootstrapFormMixin` und das
   Template `crates/templates/forms/bootstrap.html`.

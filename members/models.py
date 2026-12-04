@@ -26,7 +26,7 @@ class Member(AbstractUser):
     # browser, so a crate opened from a QR code looks like the installed app.
     SECTIONS = ('inhalt', 'hinzufuegen', 'fotos', 'label', 'karte')
     PREFERENCES = {
-        'theme': ('default', 'amber'),
+        'theme': ('default', 'amber', 'lime'),
         # sections of the detail view, kept apart for phone and wide screens
         **{f'section-{name}{suffix}': ('open', 'closed') for name in SECTIONS for suffix in ('', '@phone')},
     }
