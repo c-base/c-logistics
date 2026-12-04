@@ -1528,6 +1528,8 @@ class ThemeTests(TestCase):
         login = self.client.get(reverse('login'))
         self.client.force_login(get_user_model().objects.create_user('alice'))
         for response in (login, self.client.get(reverse('crates:list'))):
+            # the scanner is in the bar itself, only for members
+            self.assertContains(response, 'class="nav-scan', count=0 if response is login else 1)
             for variant in ('default', 'amber', 'lime'):
                 self.assertContains(response, f'class="dropdown-item" data-cbase-theme-set="{variant}"', count=1)
             for file in ('c-base-bootstrap/css/c-base-amber.css', 'c-base-bootstrap/css/c-base-lime.css',

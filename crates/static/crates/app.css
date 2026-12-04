@@ -38,6 +38,11 @@ body::before {
 .navbar-brand { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .navbar button.nav-link { background: none; border: 0; }
 .navbar form { margin: 0; }
+/* Scanner next to the menu button of the phone, as large as that button */
+.nav-scan { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 40px;
+  border: 1px solid var(--cl-field-border); border-radius: 0.375rem; color: var(--cl-accent); }
+.nav-scan svg { width: 22px; height: 22px; }
+.nav-scan:hover, .nav-scan:focus-visible { background: var(--cl-field-border); color: #000; outline: none; }
 
 .muted { color: var(--cl-muted); }
 .code { white-space: nowrap; font-family: Menlo, Monaco, Consolas, "Courier New", monospace; letter-spacing: 0.05em; color: var(--cl-accent); }
