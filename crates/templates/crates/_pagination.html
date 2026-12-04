@@ -1,5 +1,6 @@
-{# Pager of the crate list: first, previous, the pages around the current one, next, last. #}
+{# Pager of the crate list: first, previous, the pages around the current one, next, last, and the page size. #}
 <nav class="pager" aria-label="Seiten">
+  {% if is_paginated %}
   {% if page_obj.has_previous %}
   <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page=1" title="Erste Seite" aria-label="Erste Seite">{% include "crates/icons/page-first.svg" %}</a>
   <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" rel="prev" title="Vorherige Seite" aria-label="Vorherige Seite">{% include "crates/icons/page-prev.svg" %}</a>
@@ -20,4 +21,10 @@
   <span class="off">{% include "crates/icons/page-last.svg" %}</span>
   {% endif %}
   <span class="muted of">von {{ paginator.num_pages }}</span>
+  {% endif %}
+  {# how many crates a page holds; the script in crate_list.html reloads with the choice #}
+  <select class="form-select per-page" aria-label="Crates pro Seite" autocomplete="off">
+    {% for size in page_sizes %}<option value="{{ size }}"{% if size == page_size %} selected{% endif %}>{{ size }} pro Seite</option>
+    {% endfor %}{% if page_size not in page_sizes %}<option value="" selected>{{ page_size }} pro Seite</option>{% endif %}
+  </select>
 </nav>

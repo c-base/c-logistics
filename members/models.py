@@ -27,6 +27,8 @@ class Member(AbstractUser):
     SECTIONS = ('inhalt', 'hinzufuegen', 'fotos', 'label', 'karte')
     PREFERENCES = {
         'theme': ('default', 'amber', 'lime'),
+        # crates on one page of the list
+        'per-page': ('25', '50', '100', '200'),
         # sections of the detail view, kept apart for phone and wide screens
         **{f'section-{name}{suffix}': ('open', 'closed') for name in SECTIONS for suffix in ('', '@phone')},
     }
