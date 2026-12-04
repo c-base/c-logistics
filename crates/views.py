@@ -154,6 +154,12 @@ class CrateListView(LoginRequiredMixin, generic.ListView):
         params = self.request.GET.copy()
         params.pop('page', None)
         context['filter_query'] = params.urlencode()
+        # jump targets of the pager: two pages either side of the current one;
+        # the outer ones are flagged, the phone leaves them out
+        page = context['page_obj']
+        if page:
+            near = range(max(1, page.number - 2), min(page.paginator.num_pages, page.number + 2) + 1)
+            context['page_window'] = [(number, abs(number - page.number) > 1) for number in near]
         context['copies'] = settings.PRINT_COPIES
         context['max_copies'] = MAX_COPIES
         context['print_variants'] = [(key, label) for key, (label, _, _) in PrintDispatchView.variants.items()]

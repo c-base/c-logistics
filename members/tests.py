@@ -198,6 +198,7 @@ class PreferenceTests(TestCase):
         return self.client.post(reverse('preferences'), {'key': key, 'value': value})
 
     def test_theme_and_sections_are_kept_with_the_account(self):
+        self.assertEqual(self.set('theme', 'lime').status_code, 200)
         self.assertEqual(self.set('theme', 'amber').status_code, 200)
         self.assertEqual(self.set('section-label@phone', 'open').status_code, 200)
         self.member.refresh_from_db()

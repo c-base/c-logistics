@@ -1,0 +1,23 @@
+{# Pager of the crate list: first, previous, the pages around the current one, next, last. #}
+<nav class="pager" aria-label="Seiten">
+  {% if page_obj.has_previous %}
+  <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page=1" title="Erste Seite" aria-label="Erste Seite">{% include "crates/icons/page-first.svg" %}</a>
+  <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" rel="prev" title="Vorherige Seite" aria-label="Vorherige Seite">{% include "crates/icons/page-prev.svg" %}</a>
+  {% else %}
+  <span class="off">{% include "crates/icons/page-first.svg" %}</span>
+  <span class="off">{% include "crates/icons/page-prev.svg" %}</span>
+  {% endif %}
+  {% for number, far in page_window %}
+  {% if number == page_obj.number %}<span class="current" aria-current="page" aria-label="Seite {{ number }}">{{ number }}</span>
+  {% else %}<a{% if far %} class="far"{% endif %} href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ number }}" aria-label="Seite {{ number }}">{{ number }}</a>
+  {% endif %}
+  {% endfor %}
+  {% if page_obj.has_next %}
+  <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" rel="next" title="Nächste Seite" aria-label="Nächste Seite">{% include "crates/icons/page-next.svg" %}</a>
+  <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ paginator.num_pages }}" title="Letzte Seite ({{ paginator.num_pages }})" aria-label="Letzte Seite ({{ paginator.num_pages }})">{% include "crates/icons/page-last.svg" %}</a>
+  {% else %}
+  <span class="off">{% include "crates/icons/page-next.svg" %}</span>
+  <span class="off">{% include "crates/icons/page-last.svg" %}</span>
+  {% endif %}
+  <span class="muted of">von {{ paginator.num_pages }}</span>
+</nav>
