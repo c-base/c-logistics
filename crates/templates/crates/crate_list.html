@@ -49,7 +49,7 @@
   {% if selected_tags or picked %}<a href="{% url 'crates:list' %}">{% if picked %}alle Crates zeigen{% else %}Filter aufheben{% endif %}</a>{% endif %}
 </p>
 {% endif %}
-{% if is_paginated %}{% include "crates/_pagination.html" %}{% endif %}
+{% if show_pager %}{% include "crates/_pagination.html" %}{% endif %}
 <form method="get" action="{% url 'crates:print' %}" class="crate-select">
 {% if object_list %}
   <label class="crate-row pick-all-row mb-2">
@@ -181,9 +181,19 @@
       if (last && what.querySelector('option[value="' + last + '"]')) what.value = last;
       what.addEventListener('change', function () { try { localStorage.setItem('print-what', what.value); } catch (error) {} });
     } catch (error) {}
+    // crates per page: kept with the account, and the list starts again at the first page
+    document.querySelectorAll('.pager .per-page').forEach(function (select) {
+      select.addEventListener('change', function () {
+        if (window.memberPreferences) window.memberPreferences.set('per-page', select.value);
+        var params = new URLSearchParams(location.search);
+        params.set('per_page', select.value);
+        params.delete('page');
+        location.search = params.toString();
+      });
+    });
     // after "back" from the print view the checkboxes are still set
     window.addEventListener('pageshow', update);
   })();
 </script>
-{% if is_paginated %}{% include "crates/_pagination.html" %}{% endif %}
+{% if show_pager %}{% include "crates/_pagination.html" %}{% endif %}
 {% endblock %}

@@ -2,6 +2,7 @@ import csv
 import re
 from urllib.parse import urlsplit
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.conf import settings
 from django.db import transaction
@@ -141,6 +142,14 @@ class CrateListView(LoginRequiredMixin, generic.ListView):
     def get_queryset(self):
         return filtered_crates(self.request)
 
+    def get_paginate_by(self, queryset):
+        # chosen in the pager: the address wins, then what the member picked last
+        sizes = get_user_model().PREFERENCES['per-page']
+        for wish in (self.request.GET.get('per_page'), self.request.user.preferences.get('per-page')):
+            if wish in sizes:
+                return int(wish)
+        return self.paginate_by
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['query'] = self.request.GET.get('q', '').strip()
@@ -157,6 +166,11 @@ class CrateListView(LoginRequiredMixin, generic.ListView):
         # jump targets of the pager: two pages either side of the current one;
         # the outer ones are flagged, the phone leaves them out
         page = context['page_obj']
+        sizes = [int(size) for size in get_user_model().PREFERENCES['per-page']]
+        context['page_sizes'] = sizes
+        context['page_size'] = context['paginator'].per_page
+        # without pages the pager still offers the size, unless even the smallest holds everything
+        context['show_pager'] = context['is_paginated'] or context['paginator'].count > sizes[0]
         if page:
             near = range(max(1, page.number - 2), min(page.paginator.num_pages, page.number + 2) + 1)
             context['page_window'] = [(number, abs(number - page.number) > 1) for number in near]

@@ -248,6 +248,7 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .pager .current { border-color: var(--cl-primary); background: var(--cl-accent-soft); color: var(--cl-bright); font-weight: 700; }
 .pager .off { color: var(--cl-muted); opacity: 0.5; }
 .pager .of { margin-left: 0.5rem; }
+.pager .per-page { width: auto; height: 2.4rem; margin-left: auto; padding-top: 4px; padding-bottom: 4px; }
 @media (max-width: 575.98px) { .pager .far { display: none; } }
 
 /* Photos of the contents: thumbnails in a grid, two side by side on the phone */

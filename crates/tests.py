@@ -584,9 +584,28 @@ class CrateTests(TestCase):
             self.assertContains(response, 'aria-current="page" aria-label="Seite 1"')
             self.assertNotContains(response, 'aria-label="Erste Seite"')
             self.assertContains(response, 'aria-label="Letzte Seite (%d)"' % Crate.objects.count())
+            self.assertContains(response, '<option value="" selected>1 pro Seite</option>', count=2)
             response = self.client.get(reverse('crates:list'), {'page': 2})
             self.assertContains(response, 'href="?page=1" title="Erste Seite"')
             self.assertContains(response, 'rel="prev"')
+
+    def test_page_size_comes_from_the_address_or_the_account(self):
+        url = reverse('crates:list')
+        self.assertEqual(self.client.get(url).context['paginator'].per_page, 50)
+        # all crates fit on the smallest page: no pager, no choice
+        self.assertNotContains(self.client.get(url), 'class="pager"')
+        response = self.client.get(url, {'per_page': '100'})
+        self.assertEqual(response.context['paginator'].per_page, 100)
+        self.assertEqual(self.client.get(url, {'per_page': '7'}).context['paginator'].per_page, 50)
+        member = response.context['user']
+        member.set_preference('per-page', '25')
+        self.assertEqual(self.client.get(url).context['paginator'].per_page, 25)
+        self.assertEqual(self.client.get(url, {'per_page': '200'}).context['paginator'].per_page, 200)
+        # more crates than the smallest page holds: the choice is offered even on a single page
+        with mock.patch('members.models.Member.PREFERENCES', {**member.PREFERENCES, 'per-page': ('1', '50')}):
+            response = self.client.get(url, {'per_page': '50'})
+            self.assertContains(response, '<option value="50" selected>50 pro Seite</option>', count=2)
+            self.assertNotContains(response, 'aria-current="page"')
 
     def bulk(self, crates, tags, action='add', create=True, **extra):
         if create:
