@@ -80,7 +80,7 @@
         </div>
         {% if crate.photos.all %}
         {# Wide screens only: the newest photos on the right, as tall as the row – see app.css #}
-        <div class="row-thumbs" aria-hidden="true"><div>{% for photo in crate.photos.all|slice:":3" %}<img src="{% url 'crates:photo-thumbnail' crate.code photo.pk %}" loading="lazy" alt="">{% endfor %}</div></div>
+        <div class="row-thumbs" aria-hidden="true"><div>{% for photo in crate.photos.all|slice:":3" %}<span class="shot"><img src="{% url 'crates:photo-thumbnail' crate.code photo.pk %}" loading="lazy" alt=""></span>{% endfor %}</div></div>
         {% endif %}
       </div>
     </a>

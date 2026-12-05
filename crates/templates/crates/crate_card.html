@@ -43,7 +43,7 @@
     </section>
     {% if photos %}
     <section class="col photos n{{ photos|length }}">
-      {% for photo in photos %}<img src="{% url 'crates:photo' crate.code photo.pk %}" alt="">{% endfor %}
+      {% for photo in photos %}<span class="shot"><img src="{% url 'crates:photo' crate.code photo.pk %}" alt=""></span>{% endfor %}
     </section>
     {% else %}
     <section class="col fit">{% include "crates/_card_items.html" %}</section>
@@ -73,74 +73,23 @@
     layoutPhotos(card.querySelector('.photos'));
   }
 
-  // Arranges the photos uncropped: tries all splits into rows and into
-  // columns and takes the one where the images together come out largest and similar in size.
+  // Photos are landscape tiles of 4:3, all the same size; an upright photo is turned
+  // by 90°. Picks the number of columns that makes the tiles largest.
   function layoutPhotos(box) {
     if (!box) return;
-    var images = Array.prototype.filter.call(box.querySelectorAll('img'), function (img) {
-      return img.naturalWidth > 0;
+    var images = box.querySelectorAll('img');
+    Array.prototype.forEach.call(images, function (img) {
+      if (img.naturalHeight > img.naturalWidth) img.classList.add('turned');
     });
-    if (!images.length) return;
-    var W = box.clientWidth, H = box.clientHeight;
+    var n = images.length, W = box.clientWidth, H = box.clientHeight;
     var gap = parseFloat(getComputedStyle(box).rowGap) || 0;
-
-    function splits(n) {  // all splits of n images into consecutive groups
-      if (n === 0) return [[]];
-      var result = [];
-      for (var first = 1; first <= n; first++) {
-        splits(n - first).forEach(function (rest) { result.push([first].concat(rest)); });
-      }
-      return result;
+    var best = 0;
+    for (var columns = 1; columns <= n; columns++) {
+      var rows = Math.ceil(n / columns);
+      var width = Math.min((W - gap * (columns - 1)) / columns, (H - gap * (rows - 1)) / rows * 4 / 3);
+      if (width > best) best = width;
     }
-    // Calculates in rows of width `main`; for columns the axes are swapped.
-    function plan(groups, main, cross, ratios) {
-      var index = 0, sizes = [], used = 0;
-      groups.forEach(function (count) {
-        var sum = 0;
-        for (var i = 0; i < count; i++) sum += ratios[index + i];
-        var height = (main - gap * (count - 1)) / sum;
-        sizes.push({count: count, height: height});
-        used += height;
-        index += count;
-      });
-      var room = cross - gap * (groups.length - 1);
-      var scale = Math.min(1, room / used);
-      var area = 0;
-      index = 0;
-      sizes.forEach(function (group) {
-        group.height *= scale;
-        // square root of the area: prefers balanced sizes over one giant next to tiny ones
-        for (var i = 0; i < group.count; i++) area += group.height * Math.sqrt(ratios[index + i]);
-        index += group.count;
-      });
-      return {groups: sizes, area: area};
-    }
-    var wide = images.map(function (img) { return img.naturalWidth / img.naturalHeight; });
-    // A single photo is always shown in landscape: an upright or square one is cropped to 4:3.
-    if (wide.length === 1) wide[0] = Math.max(wide[0], 4 / 3);
-    var tall = wide.map(function (ratio) { return 1 / ratio; });
-    var best = null;
-    splits(images.length).forEach(function (groups) {
-      [[false, plan(groups, W, H, wide)], [true, plan(groups, H, W, tall)]].forEach(function (pair) {
-        if (!best || pair[1].area > best.area) best = {columns: pair[0], groups: pair[1].groups, area: pair[1].area};
-      });
-    });
-
-    box.textContent = '';
-    box.className = 'col photos arranged' + (best.columns ? ' columns' : '');
-    var index = 0;
-    best.groups.forEach(function (group) {
-      var line = document.createElement('div');
-      for (var i = 0; i < group.count; i++, index++) {
-        var img = images[index];
-        var width = best.columns ? group.height : group.height * wide[index];
-        var height = best.columns ? group.height * tall[index] : group.height;
-        img.style.width = width + 'px';
-        img.style.height = height + 'px';
-        line.appendChild(img);
-      }
-      box.appendChild(line);
-    });
+    box.style.setProperty('--shot-width', Math.floor(best) + 'px');
   }
 </script>
 </body>
