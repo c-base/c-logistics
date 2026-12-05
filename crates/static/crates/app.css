@@ -179,15 +179,17 @@ p.attention-note { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px sol
 
 /* Overview of the detail view: on wide screens the newest photos sit to the right
    of the facts. They are taken out of the flow, so they are as tall as the facts
-   and never make the card taller; a photo that does not fit wraps out of sight. */
+   and never make the card taller. Several photos share the whole width, cropped
+   to fit; a single one is always shown in landscape (4:3), wherever photos appear. */
 .overview-photos { display: none; }
 @media (min-width: 768px) {
   .overview { display: flex; gap: 1.25rem; }
   .overview-facts { flex: 1 1 55%; min-width: 0; }
   .overview-photos { display: block; position: relative; flex: 1 1 45%; min-width: 0; }
-  .overview-photos > div { position: absolute; inset: 0; display: flex; flex-flow: row-reverse wrap; align-content: flex-start; gap: 0.5rem; overflow: hidden; }
-  .overview-photos a { flex: none; height: 100%; }
-  .overview-photos img { display: block; height: 100%; width: auto; border: 1px solid var(--cl-line); background: #000; }
+  .overview-photos > div { position: absolute; inset: 0; display: flex; flex-direction: row-reverse; gap: 0.5rem; overflow: hidden; }
+  .overview-photos a { flex: 1 1 0; min-width: 0; height: 100%; }
+  .overview-photos a:only-child { flex: none; aspect-ratio: 4 / 3; max-width: 100%; }
+  .overview-photos img { display: block; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--cl-line); background: #000; }
   .overview-photos a:hover img { border-color: var(--cl-primary); }
 }
 
@@ -197,8 +199,9 @@ p.attention-note { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px sol
   .with-thumbs { display: flex; gap: 1rem; }
   .row-facts { flex: 1 1 auto; min-width: 0; }
   .row-thumbs { display: block; position: relative; flex: 0 0 16rem; }
-  .row-thumbs > div { position: absolute; inset: -0.4rem 0; display: flex; flex-flow: row-reverse wrap; align-content: flex-start; gap: 0.4rem; overflow: hidden; }
-  .row-thumbs img { display: block; flex: none; height: 100%; width: auto; border: 1px solid var(--cl-line); background: #000; }
+  .row-thumbs > div { position: absolute; inset: -0.4rem 0; display: flex; flex-direction: row-reverse; gap: 0.4rem; overflow: hidden; }
+  .row-thumbs img { display: block; flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; border: 1px solid var(--cl-line); background: #000; }
+  .row-thumbs img:only-child { flex: none; aspect-ratio: 4 / 3; max-width: 100%; }
 }
 
 /* Buttons next to the heading of the detail view */
@@ -215,6 +218,9 @@ details.section > summary::before { content: ""; flex: none; width: 0.55em; heig
 details.section[open] > summary::before { transform: rotate(45deg) translate(-0.1em, -0.1em); }
 details.section > summary h2 { margin: 0; }
 details.section > summary .count { color: var(--cl-muted); }
+details.section > summary .photo-zoom { display: flex; gap: 0.35rem; margin-left: auto; }
+details.section > summary .photo-zoom[hidden], details.section:not([open]) > summary .photo-zoom { display: none; }
+.icon-btn:disabled { opacity: 0.35; pointer-events: none; }
 details.section > summary:focus-visible { outline: 2px solid var(--cl-bright); outline-offset: 4px; }
 details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem; border-bottom: 1px solid var(--cl-line); }
 .print-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
@@ -255,9 +261,11 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 @media (max-width: 575.98px) { .pager .far { display: none; } }
 
 /* Photos of the contents: thumbnails in a grid, two side by side on the phone */
-.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+/* --photo-size: set by the zoom buttons of the detail view */
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--photo-size, 140px), 100%), 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
 .photos figure { margin: 0; min-width: 0; }
 .photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--cl-line); background: #000; }
+.photos > :only-child img { aspect-ratio: 4 / 3; }
 .photos a:hover img { border-color: var(--cl-primary); }
 .photos figcaption { display: flex; align-items: center; justify-content: space-between; gap: 0 0.5rem; font-size: 0.85em; padding-top: 4px; }
 .photos form { margin: 0; }
