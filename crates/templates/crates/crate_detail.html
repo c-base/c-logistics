@@ -86,11 +86,19 @@
 
 </details>
 <details class="section" id="fotos" open>
-<summary><h2>Fotos</h2>{% with n=crate.photos.all|length %}{% if n %}<span class="count">{{ n }}</span>{% endif %}{% endwith %}</summary>
+<summary><h2>Fotos</h2>{% with n=crate.photos.all|length %}{% if n %}<span class="count">{{ n }}</span>{% endif %}{% endwith %}
+  {% if crate.photos.all %}
+  {# Size of the photos below; hidden until the script further down has wired it up #}
+  <span class="photo-zoom" id="photo-zoom" hidden>
+    <button type="button" class="icon-btn" data-step="-1" title="Fotos kleiner" aria-label="Fotos kleiner">{% include "crates/icons/zoom-out.svg" %}</button>
+    <button type="button" class="icon-btn" data-step="1" title="Fotos größer" aria-label="Fotos größer">{% include "crates/icons/zoom-in.svg" %}</button>
+  </span>
+  {% endif %}
+</summary>
 <div class="card transparent">
   <div class="card-body">
     {% if crate.photos.all %}
-    <div class="photos">
+    <div class="photos" id="photos">
       {% for photo in crate.photos.all %}
       <figure>
         <a href="{% url 'crates:photo' crate.code photo.pk %}"><img src="{% url 'crates:photo-thumbnail' crate.code photo.pk %}" loading="lazy" alt="Foto vom Inhalt, {{ photo.created_at|date:"SHORT_DATE_FORMAT" }}"></a>
@@ -103,6 +111,38 @@
       </figure>
       {% endfor %}
     </div>
+    <script>
+      // Size of the photos, in steps. Like the folded sections it holds for every crate
+      // and is kept with the account and in this browser – apart for phone and wide screens.
+      (function () {
+        var WIDTHS = [90, 140, 200, 280, 400], DEFAULT = 2;  // px, at least; 400 is the edge of a thumbnail
+        var grid = document.getElementById('photos'), zoom = document.getElementById('photo-zoom');
+        var account = window.memberPreferences;
+        var key = 'photo-size' + (window.matchMedia('(max-width: 600px)').matches ? '@phone' : '');
+        var stored = account && account.get(key);
+        if (!stored) try { stored = localStorage.getItem(key); } catch (error) {}
+        var size = parseInt(stored, 10);
+        if (!(size >= 1 && size <= WIDTHS.length)) size = DEFAULT;
+        function apply() {
+          grid.style.setProperty('--photo-size', WIDTHS[size - 1] + 'px');
+          zoom.querySelector('[data-step="-1"]').disabled = size <= 1;
+          zoom.querySelector('[data-step="1"]').disabled = size >= WIDTHS.length;
+        }
+        apply();
+        zoom.hidden = false;
+        zoom.addEventListener('click', function (event) {
+          // the buttons sit in the summary: neither fold the section nor store its state
+          event.preventDefault();
+          event.stopPropagation();
+          var button = event.target.closest('button');
+          if (!button || button.disabled) return;
+          size += parseInt(button.dataset.step, 10);
+          apply();
+          try { localStorage.setItem(key, String(size)); } catch (error) {}
+          if (account) account.set(key, String(size));
+        });
+      })();
+    </script>
     {% else %}
     <p class="muted">Noch kein Foto vom Inhalt.</p>
     {% endif %}

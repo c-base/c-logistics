@@ -211,14 +211,17 @@ class PreferenceTests(TestCase):
         self.assertEqual(self.set('theme', 'amber').status_code, 200)
         self.assertEqual(self.set('section-label@phone', 'open').status_code, 200)
         self.member.refresh_from_db()
-        self.assertEqual(self.member.preferences, {'theme': 'amber', 'section-label@phone': 'open'})
+        self.assertEqual(self.set('photo-size', '4').status_code, 200)
+        self.member.refresh_from_db()
+        self.assertEqual(
+            self.member.preferences, {'theme': 'amber', 'section-label@phone': 'open', 'photo-size': '4'})
         # every page hands them to the browser
         page = self.client.get(reverse('crates:list'))
         self.assertContains(page, '<script id="member-preferences" type="application/json">')
         self.assertContains(page, '"theme": "amber"')
 
     def test_unknown_settings_and_values_are_refused(self):
-        for key, value in (('theme', 'pink'), ('section-nix', 'open'), ('is_superuser', 'open'), ('', '')):
+        for key, value in (('theme', 'pink'), ('section-nix', 'open'), ('photo-size', '6'), ('is_superuser', 'open'), ('', '')):
             self.assertEqual(self.set(key, value).status_code, 400)
         self.member.refresh_from_db()
         self.assertEqual(self.member.preferences, {})

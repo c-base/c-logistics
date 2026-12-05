@@ -31,6 +31,8 @@ class Member(AbstractUser):
         'per-page': ('25', '50', '100', '200'),
         # sections of the detail view, kept apart for phone and wide screens
         **{f'section-{name}{suffix}': ('open', 'closed') for name in SECTIONS for suffix in ('', '@phone')},
+        # size of the photos in the detail view, in steps (see crate_detail.html)
+        **{f'photo-size{suffix}': ('1', '2', '3', '4', '5') for suffix in ('', '@phone')},
     }
     preferences = models.JSONField('Einstellungen', default=dict, blank=True, editable=False)
 

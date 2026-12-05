@@ -116,6 +116,8 @@
       return {groups: sizes, area: area};
     }
     var wide = images.map(function (img) { return img.naturalWidth / img.naturalHeight; });
+    // A single photo is always shown in landscape: an upright or square one is cropped to 4:3.
+    if (wide.length === 1) wide[0] = Math.max(wide[0], 4 / 3);
     var tall = wide.map(function (ratio) { return 1 / ratio; });
     var best = null;
     splits(images.length).forEach(function (groups) {
