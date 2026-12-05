@@ -1563,6 +1563,17 @@ class ThemeTests(TestCase):
         self.assertIsNotNone(finders.find('crates/theme-amber.css'))
         self.assertIsNotNone(finders.find('crates/theme-lime.css'))
 
+    def test_recorded_fingerprint_is_the_one_of_the_theme(self):
+        # The build of the container compares the two to notice an outdated theme.
+        # Fails after moving the submodule: run `python deploy/theme_hash.py --write`.
+        import importlib.util
+        from django.conf import settings
+
+        spec = importlib.util.spec_from_file_location('theme_hash', settings.BASE_DIR / 'deploy' / 'theme_hash.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(module.theme_hash(), module.recorded_hash())
+
 
 @override_settings(
     PUBLIC_BASE_URL='https://crates.c-base.org', MAIL_ENABLED=True, REMINDER_INTERVAL_DAYS=7,

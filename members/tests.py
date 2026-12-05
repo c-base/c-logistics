@@ -128,6 +128,8 @@ class LoginFlowTests(TestCase):
     def test_password_form_without_oidc(self):
         response = self.client.get(reverse('login'))
         self.assertContains(response, 'name="password"')
+        self.assertContains(response, '<div id="local-login">')
+        self.assertNotContains(response, 'local-login-toggle')
         self.assertEqual(self.client.get(reverse('oidc-login')).status_code, 404)
 
     @OIDC
@@ -136,6 +138,13 @@ class LoginFlowTests(TestCase):
         self.assertContains(response, '/accounts/oidc/login/?next=/001A')
         self.assertContains(response, 'mit c-base-account anmelden')
         self.assertContains(response, 'name="password"')
+        # the local form is folded away behind the key in the corner
+        self.assertContains(response, '<div id="local-login" hidden>')
+        self.assertContains(response, 'id="local-login-toggle" aria-controls="local-login" aria-expanded="false"')
+        # a local login that failed leaves it open, with the message
+        response = self.client.post(reverse('login'), {'username': 'lokal', 'password': 'falsch'})
+        self.assertContains(response, '<div id="local-login">')
+        self.assertContains(response, 'aria-expanded="true"')
 
     @OIDC
     def test_local_account_can_still_log_in_with_password(self):
