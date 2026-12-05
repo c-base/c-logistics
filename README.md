@@ -310,18 +310,21 @@ Bootstrap-5-Fassung (Bootswatch Cyborg 5.3.8 plus `bootstrap.custom.css`).
 - Das Theme ist als Git-Submodul unter `static/c-base-bootstrap/`
   eingebunden: Branch
   [`bootstrap5`](https://github.com/c-base/c-base-bootstrap/tree/bootstrap5),
-  festgehalten auf einem Commit (derzeit `1cffb4d`). `master` bleibt die
+  festgehalten auf einem Commit (derzeit `5c17c95`). `master` bleibt die
   Bootstrap-3-Fassung, die andere c-base-Anwendungen einbinden.
 - Nach dem Klonen und nach jedem `git pull`, der das Theme anhebt, braucht es
   `git submodule update --init` (oder gleich `git clone --recurse-submodules`
   bzw. einmalig `git config submodule.recurse true`). Ohne das ist der Ordner
-  leer: `runserver` warnt dann vor fehlenden Verzeichnissen, und der Bau des
-  Containers bricht mit einem Hinweis ab.
+  leer oder steht auf dem alten Stand: `runserver` warnt nur vor fehlenden
+  Verzeichnissen, der Bau des Containers bricht in beiden Fällen mit einem
+  Hinweis ab. Dafür vergleicht er das Theme mit dem Fingerabdruck in
+  `deploy/theme.sha256` (`deploy/theme_hash.py --check`).
 - Ausgeliefert werden nur `css/`, `js/`, `fonts/` und `img/` des Themes
   (`STATICFILES_DIRS` in `config/settings.py`), nicht dessen Demoseiten.
 - Theme auf einen neueren Stand heben:
-  `git submodule update --remote static/c-base-bootstrap`, ansehen, dann den
-  neuen Stand mit committen.
+  `git submodule update --remote static/c-base-bootstrap`, ansehen,
+  `python deploy/theme_hash.py --write` ausführen und den neuen Stand samt
+  `deploy/theme.sha256` committen. Ein Test erinnert daran.
 - `crates/static/crates/app.css` ergänzt nur, was c-logistics eigen ist:
   Eingabefelder im Stil von `.terminal`, das abgedunkelte Stationsbild als
   Hintergrund, die Inhaltstabelle und Anpassungen für Smartphones.

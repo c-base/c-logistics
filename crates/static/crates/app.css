@@ -284,6 +284,10 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 
 .login-wrap { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 70px); }
 .login-box { width: 100%; max-width: 360px; }
+/* Key in the corner of the login page: folds the form for local accounts in and out */
+.login-local-toggle { position: fixed; right: 1rem; bottom: 1rem; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.4rem; height: 2.4rem; padding: 0; background: none; border: 1px solid var(--cl-line); border-radius: 0.25rem; color: var(--cl-muted); }
+.login-local-toggle:hover, .login-local-toggle:focus-visible, .login-local-toggle[aria-expanded="true"] { border-color: var(--cl-primary); color: var(--cl-accent); outline: none; }
 
 /* Small buttons that are only a pictogram: copy the address, change, delete.
    What they do is in title and aria-label. */
