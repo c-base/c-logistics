@@ -15,6 +15,24 @@ Zwei `runserver`-Prozesse sind normal: der ältere ist Djangos Autoreloader, der
 
 Es kann ein Server aus einer früheren Session oder aus dem Terminal des Nutzers laufen. Einen zweiten auf Port 8000 nicht starten; den vorhandenen verwenden oder, wenn ein Neustart verlangt ist, erst beenden.
 
+### Port 8000 gehört einem anderen Projekt
+
+Auf diesem Rechner läuft zeitweise das c-base member-interface (`cbmi`) in einem Container auf Port 8000. Dann findet `pgrep` zwar `runserver`-Prozesse, aber nicht die von c-logistics. Erkennbar an:
+
+- `pgrep -af` zeigt `runserver 0.0.0.0:8000` mit `/usr/local/bin/python` oder einer `sh -c`-Schleife statt `.venv/bin/python`,
+- `ss -ltnp` nennt `pasta` als Besitzer des Ports,
+- `/0001` liefert eine 404-Seite mit „URLconf defined in `cbmi.urls`“, `/` zeigt „c-base member interface“.
+
+Den fremden Server nicht beenden. Stattdessen c-logistics auf einem freien Port starten und `browser.js` mit `--base` dorthin schicken:
+
+```sh
+.venv/bin/python manage.py runserver 127.0.0.1:8001        # im Hintergrund starten
+node .claude/skills/dev-server/browser.js --base http://127.0.0.1:8001 /0001 <scratchpad>/x.png
+pkill -f 'manage.p[y] runserver 127.0.0.1:8001'            # nach der Prüfung wieder beenden
+```
+
+Nach dem ersten Screenshot ansehen, ob wirklich c-logistics zu sehen ist; `href` und `width` in der Ausgabe sehen auch bei der fremden 404-Seite unauffällig aus.
+
 ## Starten
 
 ```sh
@@ -50,6 +68,7 @@ Die eckige Klammer ist nötig: ohne sie trifft `pkill -f` auch die eigene Shell,
   ```
 
   - `--width` unter 600 emuliert ein Telefon; für die Telefonansicht 390, für die breite 1300 (Standard).
+  - `--base <adresse>` nimmt einen anderen Server als `http://127.0.0.1:8000` (siehe „Port 8000 gehört einem anderen Projekt“).
   - `--user <name>` meldet einen bestimmten Member an, sonst den ersten Superuser. Für Ansichten ohne Manager-Rechte einen Member ohne die Rolle nehmen.
   - `--eval '<js>'` wertet vor dem Screenshot einen Ausdruck in der Seite aus und gibt ihn aus; `--wait <ms>` ist die Zeit bis dahin (Standard 2500).
   - Ausgegeben werden immer die Adresse, auf der der Browser steht, und `width: 390 of 390`. Ist die erste Zahl größer, läuft etwas seitlich über.

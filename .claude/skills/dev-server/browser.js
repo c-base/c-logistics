@@ -4,6 +4,7 @@
 //
 //   node .claude/skills/dev-server/browser.js [options] <url or path> <out.png>
 //
+//   --base <url>      server to talk to (default http://127.0.0.1:8000)
 //   --user <name>     member to log in as (default: the first superuser)
 //   --width <px>      viewport width, below 600 emulates a phone (default 1300)
 //   --height <px>     viewport height (default 1000)
@@ -22,10 +23,10 @@ for (let args = process.argv.slice(2), i = 0; i < args.length; i++) {
   if (args[i].startsWith('--')) options[args[i].slice(2)] = args[++i]; else rest.push(args[i]);
 }
 if (rest.length !== 2) {
-  console.error('usage: browser.js [--user name] [--width px] [--height px] [--wait ms] [--eval js] [--video file] <url> <out.png>');
+  console.error('usage: browser.js [--base url] [--user name] [--width px] [--height px] [--wait ms] [--eval js] [--video file] <url> <out.png>');
   process.exit(2);
 }
-const BASE = 'http://127.0.0.1:8000';
+const BASE = options.base || 'http://127.0.0.1:8000';
 const url = rest[0].startsWith('/') ? BASE + rest[0] : rest[0], out = rest[1];
 
 function django(code) {
