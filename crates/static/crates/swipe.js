@@ -8,6 +8,7 @@ function initSwipePaging(nav) {
   function target(dx) { return nav.querySelector(dx < 0 ? 'a[rel=next]' : 'a[rel=prev]'); }
   // A glow at the edge the neighbouring crate comes from shows that the swipe is being picked up;
   // it gets its colour from the theme and is at full strength once letting go would change the page.
+  // At the first and the last one there is nothing to come: the glow is red there.
   var glow = {};
   ['prev', 'next'].forEach(function (side) {
     glow[side] = document.body.appendChild(document.createElement('div'));
@@ -15,6 +16,7 @@ function initSwipePaging(nav) {
   });
   function showGlow(dx, strength) {
     var side = dx < 0 ? 'next' : 'prev';
+    glow[side].classList.toggle('blocked', !target(dx));
     glow[side].style.opacity = strength;
     glow[side].classList.toggle('armed', strength >= 1);
     glow[side === 'next' ? 'prev' : 'next'].style.opacity = 0;
@@ -37,7 +39,7 @@ function initSwipePaging(nav) {
     if (!start) return;
     var dx = event.touches[0].clientX - start.x, dy = event.touches[0].clientY - start.y;
     var sideways = Math.abs(dx) > 12 && Math.abs(dx) >= 2.5 * Math.abs(dy);
-    if (!sideways || Date.now() - start.at >= DURATION || !target(dx)) return hideGlow();
+    if (!sideways || Date.now() - start.at >= DURATION) return hideGlow();
     showGlow(dx, Math.min(Math.abs(dx) / DISTANCE, 1));
   }, {passive: true});
   document.addEventListener('touchcancel', function () { start = null; hideGlow(); }, {passive: true});
