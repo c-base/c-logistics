@@ -121,6 +121,9 @@ def filtered_crates(request):
             | Q(items__name__icontains=query)
             | Q(tags__scope__icontains=query)
             | Q(tags__value__icontains=query)
+            | Q(responsible__username__icontains=query)
+            | Q(responsible__first_name__icontains=query)
+            | Q(responsible__last_name__icontains=query)
         ).distinct()
     if request.GET.getlist('c'):
         qs = qs.filter(code__in=picked_codes(request))

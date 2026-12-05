@@ -571,6 +571,16 @@ class CrateTests(TestCase):
         self.assertContains(response, '2 Crates mit')
         self.assertContains(response, '<input type="checkbox" name="tag" value="eva:40c3" checked>')
 
+    def test_search_finds_crates_by_their_responsible_members(self):
+        self.assertEqual(self.listed(q='bob'), [self.other_crate])
+        get_user_model().objects.filter(pk=self.other.pk).update(first_name='Robert', last_name='Tables')
+        self.assertEqual(self.listed(q='robert'), [self.other_crate])
+        self.assertEqual(self.listed(q='TABLES'), [self.other_crate])
+        # a crate with two responsible members is still listed once, with the right number of items
+        self.crate.responsible.add(self.other)
+        self.assertEqual(self.listed(q='bob'), [self.crate, self.other_crate])
+        self.assertEqual(self.listed(q='bob')[0].item_count, 1)
+
     def test_paging_keeps_the_filters(self):
         with mock.patch('crates.views.CrateListView.paginate_by', 1):
             self.tag(self.crate, 'eva:40c3')
