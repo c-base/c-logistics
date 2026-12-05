@@ -52,6 +52,16 @@
     })();
   </script>
   {% endif %}
+  <script>
+    // Photos are shown as landscape tiles (.shot in app.css); an upright one is turned by 90°.
+    (function () {
+      function mark(img) { if (img.naturalHeight > img.naturalWidth) img.classList.add('turned'); }
+      document.addEventListener('load', function (event) {
+        if (event.target.matches && event.target.matches('.shot img')) mark(event.target);
+      }, true);
+      document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('.shot img').forEach(mark); });
+    })();
+  </script>
 </head>
 <body>
 <nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top">

@@ -37,7 +37,7 @@
     {# Wide screens only: the newest photos next to the facts, as tall as these are – see app.css #}
     <div class="overview-photos" aria-hidden="true">
       <div>
-        {% for photo in crate.photos.all|slice:":4" %}<a href="{% url 'crates:photo' crate.code photo.pk %}" tabindex="-1"><img src="{% url 'crates:photo-thumbnail' crate.code photo.pk %}" alt=""></a>{% endfor %}
+        {% for photo in crate.photos.all|slice:":4" %}<a class="shot" href="{% url 'crates:photo' crate.code photo.pk %}" tabindex="-1"><img src="{% url 'crates:photo-thumbnail' crate.code photo.pk %}" alt=""></a>{% endfor %}
       </div>
     </div>
     {% endif %}
@@ -101,7 +101,7 @@
     <div class="photos" id="photos">
       {% for photo in crate.photos.all %}
       <figure>
-        <a href="{% url 'crates:photo' crate.code photo.pk %}"><img src="{% url 'crates:photo-thumbnail' crate.code photo.pk %}" loading="lazy" alt="Foto vom Inhalt, {{ photo.created_at|date:"SHORT_DATE_FORMAT" }}"></a>
+        <a class="shot" href="{% url 'crates:photo' crate.code photo.pk %}"><img src="{% url 'crates:photo-thumbnail' crate.code photo.pk %}" loading="lazy" alt="Foto vom Inhalt, {{ photo.created_at|date:"SHORT_DATE_FORMAT" }}"></a>
         <figcaption>
           <span class="muted">{{ photo.created_at|date:"SHORT_DATE_FORMAT" }}{% if photo.uploaded_by %} · {{ photo.uploaded_by }}{% endif %}</span>
           <form method="post" action="{% url 'crates:photo-delete' crate.code photo.pk %}" onsubmit="return confirm('Foto löschen?')">

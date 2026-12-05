@@ -179,18 +179,14 @@ p.attention-note { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px sol
 
 /* Overview of the detail view: on wide screens the newest photos sit to the right
    of the facts. They are taken out of the flow, so they are as tall as the facts
-   and never make the card taller. Several photos share the whole width, cropped
-   to fit; a single one is always shown in landscape (4:3), wherever photos appear. */
+   and never make the card taller; a photo that does not fit wraps out of sight. */
 .overview-photos { display: none; }
 @media (min-width: 768px) {
   .overview { display: flex; gap: 1.25rem; }
   .overview-facts { flex: 1 1 55%; min-width: 0; }
   .overview-photos { display: block; position: relative; flex: 1 1 45%; min-width: 0; }
-  .overview-photos > div { position: absolute; inset: 0; display: flex; flex-direction: row-reverse; gap: 0.5rem; overflow: hidden; }
-  .overview-photos a { flex: 1 1 0; min-width: 0; height: 100%; }
-  .overview-photos a:only-child { flex: none; aspect-ratio: 4 / 3; max-width: 100%; }
-  .overview-photos img { display: block; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--cl-line); background: #000; }
-  .overview-photos a:hover img { border-color: var(--cl-primary); }
+  .overview-photos > div { position: absolute; inset: 0; display: flex; flex-flow: row-reverse wrap; align-content: flex-start; gap: 0.5rem; overflow: hidden; }
+  .overview-photos .shot { flex: none; height: 100%; }
 }
 
 /* The same in the list: thumbnails of the newest photos at the right end of a row */
@@ -199,9 +195,8 @@ p.attention-note { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px sol
   .with-thumbs { display: flex; gap: 1rem; }
   .row-facts { flex: 1 1 auto; min-width: 0; }
   .row-thumbs { display: block; position: relative; flex: 0 0 16rem; }
-  .row-thumbs > div { position: absolute; inset: -0.4rem 0; display: flex; flex-direction: row-reverse; gap: 0.4rem; overflow: hidden; }
-  .row-thumbs img { display: block; flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; border: 1px solid var(--cl-line); background: #000; }
-  .row-thumbs img:only-child { flex: none; aspect-ratio: 4 / 3; max-width: 100%; }
+  .row-thumbs > div { position: absolute; inset: -0.4rem 0; display: flex; flex-flow: row-reverse wrap; align-content: flex-start; gap: 0.4rem; overflow: hidden; }
+  .row-thumbs .shot { flex: none; height: 100%; }
 }
 
 /* Buttons next to the heading of the detail view */
@@ -260,13 +255,19 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .pager .per-page { width: auto; height: 2.4rem; margin-left: auto; padding-top: 4px; padding-bottom: 4px; }
 @media (max-width: 575.98px) { .pager .far { display: none; } }
 
+/* A photo, wherever one is shown: always a landscape tile of 4:3, so that all of them
+   are the same size. An upright photo is turned by 90° instead of being cropped –
+   the script in base.html marks it once its size is known. The turned image takes
+   the tile's height as its width and the other way round (container units). */
+.shot { display: block; position: relative; aspect-ratio: 4 / 3; overflow: hidden; container-type: size; border: 1px solid var(--cl-line); background: #000; }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.shot img.turned { position: absolute; top: 50%; left: 50%; width: 100cqh; height: 100cqw; max-width: none; transform: translate(-50%, -50%) rotate(90deg); }
+a.shot:hover { border-color: var(--cl-primary); }
+
 /* Photos of the contents: thumbnails in a grid, two side by side on the phone */
 /* --photo-size: set by the zoom buttons of the detail view */
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--photo-size, 140px), 100%), 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
 .photos figure { margin: 0; min-width: 0; }
-.photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--cl-line); background: #000; }
-.photos > :only-child img { aspect-ratio: 4 / 3; }
-.photos a:hover img { border-color: var(--cl-primary); }
 .photos figcaption { display: flex; align-items: center; justify-content: space-between; gap: 0 0.5rem; font-size: 0.85em; padding-top: 4px; }
 .photos form { margin: 0; }
 .photo-upload label.btn { cursor: pointer; }
