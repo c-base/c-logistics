@@ -588,6 +588,8 @@ class CrateTests(TestCase):
             response = self.client.get(reverse('crates:list'), {'page': 2})
             self.assertContains(response, 'href="?page=1" title="Erste Seite"')
             self.assertContains(response, 'rel="prev"')
+            # swiping and the arrow keys turn the pages, as on the detail view
+            self.assertContains(response, "initSwipePaging(document.querySelector('.pager'))")
 
     def test_page_size_comes_from_the_address_or_the_account(self):
         url = reverse('crates:list')

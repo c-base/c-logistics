@@ -129,6 +129,11 @@
   <input type="hidden" name="action">
 </form>
 <script src="{% static 'crates/tagpicker.js' %}"></script>
+{% if is_paginated %}
+{# pages turn like the crates of the detail view: by swiping and with the arrow keys #}
+<script src="{% static 'crates/swipe.js' %}"></script>
+<script>initSwipePaging(document.querySelector('.pager'));</script>
+{% endif %}
 <script>
   // Tag filter: a tag that is chosen or removed applies immediately.
   initTagPicker(document.getElementById('filter-tags'), {
