@@ -108,5 +108,6 @@
 {% for message in messages %}<div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %}">{{ message }}</div>{% endfor %}
 {% block content %}{% endblock %}</main>
 <script src="{% static 'c-base-bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'crates/hotkeys.js' %}"></script>
 </body>
 </html>

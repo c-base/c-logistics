@@ -115,6 +115,21 @@ class CrateTests(TestCase):
         self.assertContains(response, 'HDMI-Kabel')
         self.assertContains(response, 'alice')
 
+    def test_detail_opens_editing_with_the_hotkey_e(self):
+        response = self.client.get(self.crate.get_absolute_url())
+        url = reverse('crates:update', args=[self.crate.code])
+        self.assertContains(response, f'href="{url}" data-hotkey="e"')
+        self.assertContains(response, 'crates/hotkeys.js')
+
+    def test_form_focuses_its_topmost_field(self):
+        response = self.client.get(reverse('crates:update', args=[self.crate.code]))
+        self.assertContains(response, 'autofocus', count=1)
+        self.assertRegex(response.content.decode(), r'<input[^>]*name="name"[^>]*autofocus')
+        self.make_manager()
+        response = self.client.get(reverse('crates:template-create'))
+        self.assertContains(response, 'autofocus', count=1)
+        self.assertRegex(response.content.decode(), r'<input[^>]*name="label"[^>]*autofocus')
+
     def test_unknown_code_is_404(self):
         self.assertEqual(self.client.get('/0BAD').status_code, 404)
 
