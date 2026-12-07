@@ -269,12 +269,12 @@ Beim Provider als Redirect-URI eintragen: `<PUBLIC_BASE_URL>/accounts/oidc/callb
   unter dem Bearbeiten-Formular); alle anderen sehen den Link nicht und
   bekommen unter `/<ID>/delete/` 403. Inhaltspositionen und Fotos entfernen
   darf weiter jeder Member.
-- Klonen: „Klonen“ in der Detailansicht und das Kopier-Symbol rechts in der
+- Clonen: „Clonen“ in der Detailansicht und das Kopier-Symbol rechts in der
   Liste öffnen das Formular für eine neue Crate mit den Angaben der
   vorhandenen (`/new/?from=<ID>`). Angelegt wird erst beim Speichern, mit
   eigener ID. Der Inhalt kommt mit, wenn der Haken „Inhalt mitkopieren“
   gesetzt bleibt; Fotos und „Needs attention“ bleiben beim Original. Wie das
-  Anlegen ist das Klonen Managern vorbehalten.
+  Anlegen ist das Clonen Managern vorbehalten.
 - Vorlagen: Über dem Formular für eine neue Crate stehen die Vorlagen zur
   Auswahl (`/new/?template=<Nummer>`); eine Vorlage füllt Bezeichnung,
   Beschreibung, Typ, Verantwortliche, Lagerort und Tags vor. Mitgeliefert wird
@@ -357,7 +357,8 @@ und NFC-Tags – öffnen sich in der App.
 - In der Detailansicht blättert Wischen nach links zur nächsten und nach
   rechts zur vorherigen Crate (Reihenfolge der IDs); dieselben Verweise stehen
   über dem Titel, und an der Tastatur blättern die Pfeiltasten links/rechts.
-  Die Taste `E` öffnet dort „Bearbeiten“ (Hotkeys: `data-hotkey` am Element,
+  Die Tasten `E`, `M` und `C` öffnen dort „Bearbeiten“, „Inhalt umziehen“
+  und „Clonen“ (Hotkeys: `data-hotkey` am Element,
   siehe `crates/static/crates/hotkeys.js`).
 - Das QR-Symbol rechts im Suchfeld der Liste und „scannen“ in der Navigation
   (`/scan/`) lesen

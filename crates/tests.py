@@ -120,6 +120,11 @@ class CrateTests(TestCase):
         url = reverse('crates:update', args=[self.crate.code])
         self.assertContains(response, f'href="{url}" data-hotkey="e"')
         self.assertContains(response, 'crates/hotkeys.js')
+        self.assertContains(response, f'href="{reverse("crates:move", args=[self.crate.code])}" data-hotkey="m"')
+        self.assertNotContains(response, 'data-hotkey="c"')
+        self.make_manager()
+        response = self.client.get(self.crate.get_absolute_url())
+        self.assertContains(response, f'href="{reverse("crates:create")}?from={self.crate.code}" data-hotkey="c"')
 
     def test_form_focuses_its_topmost_field(self):
         response = self.client.get(reverse('crates:update', args=[self.crate.code]))
