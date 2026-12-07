@@ -357,6 +357,8 @@ und NFC-Tags – öffnen sich in der App.
 - In der Detailansicht blättert Wischen nach links zur nächsten und nach
   rechts zur vorherigen Crate (Reihenfolge der IDs); dieselben Verweise stehen
   über dem Titel, und an der Tastatur blättern die Pfeiltasten links/rechts.
+  Die Taste `E` öffnet dort „Bearbeiten“ (Hotkeys: `data-hotkey` am Element,
+  siehe `crates/static/crates/hotkeys.js`).
 - Das QR-Symbol rechts im Suchfeld der Liste und „scannen“ in der Navigation
   (`/scan/`) lesen
   den QR-Code eines Labels mit der Kamera und öffnen die Crate – gedacht für
