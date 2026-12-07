@@ -693,7 +693,7 @@ class CrateCreateView(ManagerRequiredMixin, CrateFormMixin, generic.CreateView):
         if value is None:
             return None
         if not re.fullmatch(r'[0-9A-Fa-f]{1,4}', value) or normalize_code(value) == DEV_NULL_CODE:
-            raise Http404('Diese Crate lässt sich nicht klonen.')
+            raise Http404('Diese Crate lässt sich nicht clonen.')
         return get_object_or_404(Crate, code=normalize_code(value))
 
     @cached_property

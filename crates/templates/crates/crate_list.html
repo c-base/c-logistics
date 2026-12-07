@@ -84,7 +84,7 @@
         {% endif %}
       </div>
     </a>
-    {% if user.is_manager and crate.code != '0000' %}<a class="clone" href="{% url 'crates:create' %}?from={{ crate.code }}" title="{{ crate.code }} klonen" aria-label="{{ crate.code }} {{ crate.name }} klonen">{% include "crates/icons/copy.svg" %}</a>{% endif %}
+    {% if user.is_manager and crate.code != '0000' %}<a class="clone" href="{% url 'crates:create' %}?from={{ crate.code }}" title="{{ crate.code }} clonen" aria-label="{{ crate.code }} {{ crate.name }} clonen">{% include "crates/icons/copy.svg" %}</a>{% endif %}
   </div>
 {% empty %}
   <p class="muted">Keine Crates gefunden.</p>
