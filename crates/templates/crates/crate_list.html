@@ -6,7 +6,7 @@
   {% if user.is_manager %}
   <div class="page-actions">
     <a class="btn btn-secondary" href="{% url 'crates:remind' %}">Verantwortliche erinnern …</a>
-    <a class="btn btn-primary" href="{% url 'crates:create' %}">Neue Crate</a>
+    <a class="btn btn-primary" href="{% url 'crates:create' %}" data-hotkey="n" title="Neue Crate (Taste N)">Neue Crate</a>
   </div>
   {% endif %}
 </div>
