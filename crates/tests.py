@@ -60,6 +60,8 @@ class CrateTests(TestCase):
         self.assertEqual(self.client.get(reverse('crates:update', args=[self.crate.code])).status_code, 200)
         self.make_manager()
         self.assertContains(self.client.get(reverse('crates:list')), f'href="{url}"', count=2)
+        # the button in the list has the hotkey N
+        self.assertContains(self.client.get(reverse('crates:list')), f'href="{url}" data-hotkey="n"', count=1)
         self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_detail_links_to_the_neighbouring_crates(self):

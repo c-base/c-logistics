@@ -358,8 +358,8 @@ und NFC-Tags – öffnen sich in der App.
   rechts zur vorherigen Crate (Reihenfolge der IDs); dieselben Verweise stehen
   über dem Titel, und an der Tastatur blättern die Pfeiltasten links/rechts.
   Die Tasten `E`, `M` und `C` öffnen dort „Bearbeiten“, „Inhalt umziehen“
-  und „Clonen“ (Hotkeys: `data-hotkey` am Element,
-  siehe `crates/static/crates/hotkeys.js`).
+  und „Clonen“, in der Liste öffnet `N` „Neue Crate“ (Hotkeys: `data-hotkey`
+  am Element, siehe `crates/static/crates/hotkeys.js`).
 - Das QR-Symbol rechts im Suchfeld der Liste und „scannen“ in der Navigation
   (`/scan/`) lesen
   den QR-Code eines Labels mit der Kamera und öffnen die Crate – gedacht für
