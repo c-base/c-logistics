@@ -43,7 +43,7 @@
     </section>
     {% if photos %}
     <section class="col photos n{{ photos|length }}">
-      {% for photo in photos %}<span class="shot"><img src="{% url 'crates:photo' crate.code photo.pk %}" alt=""></span>{% endfor %}
+      {% for photo in photos %}<span class="shot"><img src="{% url 'crates:photo-card' crate.code photo.pk %}" alt=""></span>{% endfor %}
     </section>
     {% else %}
     <section class="col fit">{% include "crates/_card_items.html" %}</section>
@@ -73,14 +73,11 @@
     layoutPhotos(card.querySelector('.photos'));
   }
 
-  // Photos are landscape tiles of 4:3, all the same size; an upright photo is turned
-  // by 90°. Picks the number of columns that makes the tiles largest.
+  // Photos are landscape tiles of 4:3, all the same size; the server delivers them
+  // cropped and turned. Picks the number of columns that makes the tiles largest.
   function layoutPhotos(box) {
     if (!box) return;
     var images = box.querySelectorAll('img');
-    Array.prototype.forEach.call(images, function (img) {
-      if (img.naturalHeight > img.naturalWidth) img.classList.add('turned');
-    });
     var n = images.length, W = box.clientWidth, H = box.clientHeight;
     var gap = parseFloat(getComputedStyle(box).rowGap) || 0;
     var best = 0;

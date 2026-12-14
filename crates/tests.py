@@ -1047,6 +1047,21 @@ class PhotoTests(TestCase):
         response = self.client.post(self.upload_url, follow=True)
         self.assertContains(response, 'kein Bild ausgewählt')
 
+    def test_card_tile_is_landscape_and_turns_an_upright_photo(self):
+        self.client.post(self.upload_url, {'images': [photo_upload(size=(1600, 900)), photo_upload(size=(600, 1600))]})
+        for photo in self.crate.photos.all():
+            response = self.client.get(reverse('crates:photo-card', args=[self.crate.code, photo.pk]))
+            self.assertEqual(response['Content-Type'], 'image/jpeg')
+            with Image.open(io.BytesIO(response.content)) as image:
+                self.assertEqual(image.size, (1200, 900))
+        self.assertContains(
+            self.client.get(reverse('crates:card', args=[self.crate.code])),
+            reverse('crates:photo-card', args=[self.crate.code, photo.pk]),
+        )
+        self.client.logout()
+        response = self.client.get(reverse('crates:photo-card', args=[self.crate.code, photo.pk]))
+        self.assertEqual(response.status_code, 302)
+
     def test_photos_are_only_served_to_logged_in_members(self):
         self.client.post(self.upload_url, {'images': photo_upload()})
         photo = self.crate.photos.get()
@@ -1120,7 +1135,7 @@ class PhotoTests(TestCase):
         self.assertContains(response, '<body class="a5">')
         self.assertEqual(len(response.context['cards'][0]['photos']), 4)
         newest = self.crate.photos.first()
-        self.assertContains(response, reverse('crates:photo', args=[self.crate.code, newest.pk]))
+        self.assertContains(response, reverse('crates:photo-card', args=[self.crate.code, newest.pk]))
 
     def test_card_format_can_be_chosen_and_falls_back_to_a5(self):
         url = reverse('crates:card', args=[self.crate.code])

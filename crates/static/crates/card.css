@@ -48,14 +48,15 @@ dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 footer { margin-top: auto; padding-top: 0.6em; font-size: 0.62em; color: #555; overflow-wrap: anywhere; flex: none; }
 
-/* Photos in the right column: landscape tiles of 4:3, all the same size. An upright
-   photo is turned by 90° instead of being cropped. The script in crate_card.html
-   marks those and works out the tile width; without it the widths below apply. */
+/* Photos in the right column: landscape tiles of 4:3, all the same size. The server
+   delivers each tile cropped to 4:3 and an upright photo turned by 90° (photo-card),
+   so nothing is cropped or rotated here: printers showed only small cutouts of photos
+   that were cropped with object-fit. The script in crate_card.html works out the tile
+   width; without it the widths below apply. */
 .photos { flex-flow: row wrap; justify-content: flex-end; align-content: flex-start; gap: 2mm; }
-.shot { flex: none; display: block; position: relative; width: var(--shot-width, 100%); aspect-ratio: 4 / 3; overflow: hidden; container-type: size; }
+.shot { flex: none; display: block; width: var(--shot-width, 100%); aspect-ratio: 4 / 3; }
 .photos.n3 .shot, .photos.n4 .shot { width: var(--shot-width, calc(50% - 1mm)); }
-.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.shot img.turned { position: absolute; top: 50%; left: 50%; width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(90deg); }
+.shot img { display: block; width: 100%; height: 100%; }
 
 @media print {
   html { background: none; }

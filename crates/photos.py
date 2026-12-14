@@ -8,6 +8,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 MAX_EDGE = 1600
 THUMB_EDGE = 400
 JPEG_QUALITY = 82
+# Tile on a print card: landscape 4:3. At the largest tile (A5 card, one photo,
+# about 73 mm wide) this is a good 400 dpi.
+CARD_TILE = (1200, 900)
 # Largest accepted file. Phone cameras deliver 3–12 MB.
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 
@@ -45,3 +48,20 @@ def process_upload(upload):
         return _jpeg(image, MAX_EDGE), _jpeg(image, THUMB_EDGE)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as error:
         raise PhotoError(f'„{upload.name}“ ist kein Bild, das sich verarbeiten lässt.') from error
+
+
+def card_tile(source):
+    """Returns the photo as the JPEG tile of a print card: landscape 4:3, cropped around the centre.
+
+    An upright photo is turned by 90° clockwise instead of losing most of its height.
+    The card gets the tile ready-made, so the printout needs no cropping or rotating
+    by the browser – printers showed only small cutouts of photos cropped with CSS.
+    """
+    with Image.open(source) as image:
+        image = image.convert('RGB')
+        if image.height > image.width:
+            image = image.transpose(Image.Transpose.ROTATE_270)
+        tile = ImageOps.fit(image, CARD_TILE, Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    tile.save(buffer, format='JPEG', quality=JPEG_QUALITY, optimize=True)
+    return buffer.getvalue()

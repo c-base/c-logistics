@@ -24,7 +24,7 @@ from .labels import FONTS, label_png, labels_pdf, labels_ql_raster, public_url
 from members.models import Member
 
 from .models import DEV_NULL_CODE, Crate, CrateTemplate, Item, Location, Photo, Tag, normalize_code
-from .photos import PhotoError
+from .photos import PhotoError, card_tile
 from .reminders import make_plan, send_reminders
 
 
@@ -1030,19 +1030,24 @@ class PhotoLookupMixin:
 
 
 class PhotoFileView(LoginRequiredMixin, PhotoLookupMixin, generic.View):
-    """Serves image or thumbnail – like everything else only to logged-in members."""
+    """Serves image, thumbnail or print card tile – like everything else only to logged-in members."""
+
+    suffixes = {'image': '', 'thumbnail': '-thumb', 'card': '-card'}
 
     def get(self, request, *args, **kwargs):
         photo = self.get_photo()
-        thumbnail = kwargs['variant'] == 'thumbnail'
-        field = photo.thumbnail if thumbnail else photo.image
+        variant = kwargs['variant']
+        field = photo.thumbnail if variant == 'thumbnail' else photo.image
         try:
-            response = FileResponse(field.open('rb'), content_type='image/jpeg')
+            if variant == 'card':
+                with field.open('rb') as source:
+                    response = HttpResponse(card_tile(source), content_type='image/jpeg')
+            else:
+                response = FileResponse(field.open('rb'), content_type='image/jpeg')
         except FileNotFoundError:
             raise Http404('Die Bilddatei fehlt.')
         # Name when saving: crate ID and photo number, e.g. 10F0-7.jpg
-        suffix = '-thumb' if thumbnail else ''
-        response['Content-Disposition'] = f'inline; filename="{photo.crate.code}-{photo.pk}{suffix}.jpg"'
+        response['Content-Disposition'] = f'inline; filename="{photo.crate.code}-{photo.pk}{self.suffixes[variant]}.jpg"'
         # A photo never changes; at most it gets deleted.
         response['Cache-Control'] = 'private, max-age=86400'
         return response
