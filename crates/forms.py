@@ -104,6 +104,9 @@ class CrateForm(BootstrapFormMixin, forms.ModelForm):
             else 'Fehlt ein Lagerort? Manager können neue anlegen.'
         )
 
+        # Opening the form puts the cursor into its topmost field.
+        next(iter(self.fields.values())).widget.attrs['autofocus'] = True
+
     def _selected_members(self):
         """The IDs of the chosen members: from the input, else from the crate, else the initial value."""
         if self.is_bound:

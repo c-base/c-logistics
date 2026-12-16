@@ -60,6 +60,8 @@ class CrateTests(TestCase):
         self.assertEqual(self.client.get(reverse('crates:update', args=[self.crate.code])).status_code, 200)
         self.make_manager()
         self.assertContains(self.client.get(reverse('crates:list')), f'href="{url}"', count=2)
+        # the button in the list has the hotkey N
+        self.assertContains(self.client.get(reverse('crates:list')), f'href="{url}" data-hotkey="n"', count=1)
         self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_detail_links_to_the_neighbouring_crates(self):
@@ -114,6 +116,26 @@ class CrateTests(TestCase):
         response = self.client.get('/1')
         self.assertContains(response, 'HDMI-Kabel')
         self.assertContains(response, 'alice')
+
+    def test_detail_opens_editing_with_the_hotkey_e(self):
+        response = self.client.get(self.crate.get_absolute_url())
+        url = reverse('crates:update', args=[self.crate.code])
+        self.assertContains(response, f'href="{url}" data-hotkey="e"')
+        self.assertContains(response, 'crates/hotkeys.js')
+        self.assertContains(response, f'href="{reverse("crates:move", args=[self.crate.code])}" data-hotkey="m"')
+        self.assertNotContains(response, 'data-hotkey="c"')
+        self.make_manager()
+        response = self.client.get(self.crate.get_absolute_url())
+        self.assertContains(response, f'href="{reverse("crates:create")}?from={self.crate.code}" data-hotkey="c"')
+
+    def test_form_focuses_its_topmost_field(self):
+        response = self.client.get(reverse('crates:update', args=[self.crate.code]))
+        self.assertContains(response, 'autofocus', count=1)
+        self.assertRegex(response.content.decode(), r'<input[^>]*name="name"[^>]*autofocus')
+        self.make_manager()
+        response = self.client.get(reverse('crates:template-create'))
+        self.assertContains(response, 'autofocus', count=1)
+        self.assertRegex(response.content.decode(), r'<input[^>]*name="label"[^>]*autofocus')
 
     def test_unknown_code_is_404(self):
         self.assertEqual(self.client.get('/0BAD').status_code, 404)
@@ -1025,6 +1047,21 @@ class PhotoTests(TestCase):
         response = self.client.post(self.upload_url, follow=True)
         self.assertContains(response, 'kein Bild ausgewählt')
 
+    def test_card_tile_is_landscape_and_turns_an_upright_photo(self):
+        self.client.post(self.upload_url, {'images': [photo_upload(size=(1600, 900)), photo_upload(size=(600, 1600))]})
+        for photo in self.crate.photos.all():
+            response = self.client.get(reverse('crates:photo-card', args=[self.crate.code, photo.pk]))
+            self.assertEqual(response['Content-Type'], 'image/jpeg')
+            with Image.open(io.BytesIO(response.content)) as image:
+                self.assertEqual(image.size, (1200, 900))
+        self.assertContains(
+            self.client.get(reverse('crates:card', args=[self.crate.code])),
+            reverse('crates:photo-card', args=[self.crate.code, photo.pk]),
+        )
+        self.client.logout()
+        response = self.client.get(reverse('crates:photo-card', args=[self.crate.code, photo.pk]))
+        self.assertEqual(response.status_code, 302)
+
     def test_photos_are_only_served_to_logged_in_members(self):
         self.client.post(self.upload_url, {'images': photo_upload()})
         photo = self.crate.photos.get()
@@ -1098,7 +1135,7 @@ class PhotoTests(TestCase):
         self.assertContains(response, '<body class="a5">')
         self.assertEqual(len(response.context['cards'][0]['photos']), 4)
         newest = self.crate.photos.first()
-        self.assertContains(response, reverse('crates:photo', args=[self.crate.code, newest.pk]))
+        self.assertContains(response, reverse('crates:photo-card', args=[self.crate.code, newest.pk]))
 
     def test_card_format_can_be_chosen_and_falls_back_to_a5(self):
         url = reverse('crates:card', args=[self.crate.code])

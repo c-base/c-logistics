@@ -58,6 +58,7 @@ urlpatterns = [
     path('<hex:code>/pics/', views.PhotoUploadView.as_view(), name='photo-upload'),
     path('<hex:code>/pic/<int:pk>.jpg', views.PhotoFileView.as_view(), {'variant': 'image'}, name='photo'),
     path('<hex:code>/pic/<int:pk>-thumb.jpg', views.PhotoFileView.as_view(), {'variant': 'thumbnail'}, name='photo-thumbnail'),
+    path('<hex:code>/pic/<int:pk>-card.jpg', views.PhotoFileView.as_view(), {'variant': 'card'}, name='photo-card'),
     path('<hex:code>/pic/<int:pk>/delete/', views.PhotoDeleteView.as_view(), name='photo-delete'),
     # Earlier spellings redirect to the short address.
     path('<hex:code>/', RedirectView.as_view(pattern_name='crates:detail', permanent=True)),
