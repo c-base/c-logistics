@@ -59,16 +59,16 @@ Priorisiert: oben steht, was den Betrieb blockiert. Erledigtes abhaken oder lös
 - [ ] **Zugang einschränken**: Aktuell wird jeder Member, den der Provider
       durchlässt. Zugang und Admin-Rechte an eine OIDC-Gruppe koppeln?
 - [ ] **Lesen ohne Login**: Soll eine gescannte Crate ohne Anmeldung sichtbar
-      sein?
+      sein? -> Nein
 - [x] **Verantwortliche vor dem ersten Login**: Manager merken im Suchfeld der
       Verantwortlichen einen Nick vor; bei der ersten Anmeldung übernimmt die
       Person das Konto. Ein Abgleich mit einem Member-Verzeichnis bleibt möglich.
 - [ ] **Nummernvergabe**: Die höchste Nummer wird nach dem Löschen neu vergeben
-      (altes Label zeigt dann auf die neue Crate). Festen Zähler einbauen?
+      (altes Label zeigt dann auf die neue Crate). Festen Zähler einbauen? -> Nein
 - [x] **`0000` /dev/null hat Löschschutz**: weder über die Oberfläche noch im
       Admin löschbar.
 - [ ] **`0000` /dev/null als Papierkorb?** Sollen entfernte Inhaltspositionen
-      dorthin verschoben statt gelöscht werden?
+      dorthin verschoben statt gelöscht werden? -> vorerst nein
 - [x] **Theme als Submodul**: `static/c-base-bootstrap/` ist ein Git-Submodul
       auf dem Branch `bootstrap5` von c-base-bootstrap.
 - [ ] **Theme-Hauptzweig**: mit c-base klären, ob und wann `bootstrap5` der
