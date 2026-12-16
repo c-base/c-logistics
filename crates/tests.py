@@ -1151,6 +1151,30 @@ class PhotoTests(TestCase):
         self.assertContains(self.client.get(url), 'size: A4 portrait')
         self.assertContains(self.client.get(url, {'format': 'a6'}), 'size: A4 landscape')
 
+    def test_low_crates_get_every_second_a6_card_shorter(self):
+        self.crate.crate_type = box(170)
+        self.crate.save()
+        high = Crate.objects.create(name='Hoch', crate_type=box(320))
+        url = reverse('crates:cards')
+        query = {'c': [self.crate.code, high.code], 'format': 'a6-170'}
+        response = self.client.get(url, {**query, 'copies': '2'})
+        self.assertEqual([card['short'] for card in response.context['cards']], [False, True, False, False])
+        self.assertContains(response, '<body class="a6">')
+        self.assertContains(response, 'size: A4 landscape')
+        self.assertContains(response, 'no-photos short"', count=1)
+        # a single copy is the short one, and plain A6 has none
+        single = self.client.get(url, {**query, 'copies': '1'})
+        self.assertEqual([card['short'] for card in single.context['cards']], [True, False])
+        plain = self.client.get(url, {**query, 'copies': '2', 'format': 'a6'})
+        self.assertEqual(plain.context['short_count'], 0)
+
+    def test_crate_page_offers_the_short_card_only_for_low_crates(self):
+        for height, offered in ((170, True), (None, True), (320, False)):
+            self.crate.crate_type = box(height)
+            self.crate.save()
+            page = self.client.get(self.crate.get_absolute_url())
+            (self.assertContains if offered else self.assertNotContains)(page, '?format=a6-170"')
+
     def test_several_crates_share_sheets_two_per_a5_and_four_per_a6(self):
         codes = [self.crate.code] + [Crate.objects.create(name=f'Kiste {n}').code for n in range(4)]
         url = reverse('crates:cards')
@@ -1176,6 +1200,7 @@ class PhotoTests(TestCase):
         self.assertContains(response, f'name="c" value="{self.crate.code}"')
         self.assertContains(response, f'action="{reverse("crates:print")}"')
         self.assertContains(response, '<option value="cards-a6">')
+        self.assertContains(response, '<option value="cards-a6-170">')
 
     def make_two_packed_crates(self):
         """self.crate with cables and a photo, and a second crate with dust and a photo."""
@@ -1495,6 +1520,7 @@ class LabelSheetTests(TestCase):
             'labels-ql': '/labels/?copies=3&c=0001&c=0002&format=ql',
             'cards-a5': '/cards/?copies=3&c=0001&c=0002&format=a5',
             'cards-a6': '/cards/?copies=3&c=0001&c=0002&format=a6',
+            'cards-a6-170': '/cards/?copies=3&c=0001&c=0002&format=a6-170',
             'unsinn': '/labels/?copies=3&c=0001&c=0002&format=pdf',
         }
         for what, target in targets.items():
