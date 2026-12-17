@@ -97,7 +97,7 @@ class CrateType(models.Model):
     """
 
     CUSTOM_NAME = 'CUSTOM'
-    # Up to this outer height a full A6 card (105 mm) does not fit on the short side.
+    # Up to this outer height a full A6 card (105 mm) does not fit on every side.
     LOW_HEIGHT_MM = 170
 
     name = models.CharField('Bezeichnung', max_length=50, help_text='z. B. EUROBOX oder POSTBOX')
@@ -121,7 +121,7 @@ class CrateType(models.Model):
 
     @property
     def is_low(self):
-        """Whether the short side may lack the height for a full A6 card; an unknown height counts as low."""
+        """Whether a side may lack the height for a full A6 card; an unknown height counts as low."""
         return self.height_mm is None or self.height_mm <= self.LOW_HEIGHT_MM
 
     @property

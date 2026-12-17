@@ -1151,20 +1151,18 @@ class PhotoTests(TestCase):
         self.assertContains(self.client.get(url), 'size: A4 portrait')
         self.assertContains(self.client.get(url, {'format': 'a6'}), 'size: A4 landscape')
 
-    def test_low_crates_get_every_second_a6_card_shorter(self):
+    def test_low_crates_get_shorter_a6_cards(self):
         self.crate.crate_type = box(170)
         self.crate.save()
         high = Crate.objects.create(name='Hoch', crate_type=box(320))
         url = reverse('crates:cards')
         query = {'c': [self.crate.code, high.code], 'format': 'a6-170'}
         response = self.client.get(url, {**query, 'copies': '2'})
-        self.assertEqual([card['short'] for card in response.context['cards']], [False, True, False, False])
+        self.assertEqual([card['short'] for card in response.context['cards']], [True, True, False, False])
         self.assertContains(response, '<body class="a6">')
         self.assertContains(response, 'size: A4 landscape')
-        self.assertContains(response, 'no-photos short"', count=1)
-        # a single copy is the short one, and plain A6 has none
-        single = self.client.get(url, {**query, 'copies': '1'})
-        self.assertEqual([card['short'] for card in single.context['cards']], [True, False])
+        self.assertContains(response, 'no-photos short"', count=2)
+        # plain A6 has no short cards
         plain = self.client.get(url, {**query, 'copies': '2', 'format': 'a6'})
         self.assertEqual(plain.context['short_count'], 0)
 

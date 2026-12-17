@@ -23,7 +23,7 @@
     {% endfor %}
   </span>
   <button type="button" onclick="window.print()">Drucken</button>
-  <span class="hint">{{ cards|length }} Karte{{ cards|length|pluralize:"n" }} auf {{ sheets|length }} Blatt DIN A4 {% if layout == 'a6' %}quer{% else %}hoch{% endif %} ({{ per_sheet }} pro Blatt). In 100 % drucken, nicht „an Seite anpassen“, dann an den gestrichelten Linien schneiden.{% if short_count %} {{ short_count }} Karte{{ short_count|pluralize:"n" }} 2 cm niedriger für die kurze Seite der 170 mm hohen Kisten.{% elif format == 'a6-170' %} Alle Karten in voller Höhe: keine der Kisten ist nur 170 mm hoch.{% endif %}</span>
+  <span class="hint">{{ cards|length }} Karte{{ cards|length|pluralize:"n" }} auf {{ sheets|length }} Blatt DIN A4 {% if layout == 'a6' %}quer{% else %}hoch{% endif %} ({{ per_sheet }} pro Blatt). In 100 % drucken, nicht „an Seite anpassen“, dann an den gestrichelten Linien schneiden.{% if short_count %} {{ short_count }} Karte{{ short_count|pluralize:"n" }} 2 cm niedriger für die 170 mm hohen Kisten.{% elif format == 'a6-170' %} Alle Karten in voller Höhe: keine der Kisten ist nur 170 mm hoch.{% endif %}</span>
 </nav>
 {% for sheet in sheets %}
 <div class="sheet">

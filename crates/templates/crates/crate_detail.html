@@ -220,7 +220,7 @@
       <a class="btn btn-secondary" href="{% url 'crates:card' crate.code %}?format=a5">Karte DIN A5{% if copies > 1 %} ({{ copies }}×){% endif %}</a>
       <a class="btn btn-secondary" href="{% url 'crates:card' crate.code %}?format=a6">Karte DIN A6{% if copies > 1 %} ({{ copies }}×){% endif %}</a>
       {% if crate.crate_type.is_low %}
-      <a class="btn btn-secondary" href="{% url 'crates:card' crate.code %}?format=a6-170" title="Jede zweite Karte ist 2 cm niedriger und passt auf die kurze Seite">Karte DIN A6 für 170-mm-Kisten{% if copies > 1 %} ({{ copies }}×){% endif %}</a>
+      <a class="btn btn-secondary" href="{% url 'crates:card' crate.code %}?format=a6-170" title="2 cm niedriger, passt auf alle Seiten der Kiste">Karte DIN A6 für 170-mm-Kisten{% if copies > 1 %} ({{ copies }}×){% endif %}</a>
       {% endif %}
     </div>
   </div>

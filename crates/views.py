@@ -214,10 +214,9 @@ class CardSheetMixin:
 
     A5 landscape: two cards on one A4 sheet in portrait.
     A6 landscape: four cards on one A4 sheet in landscape.
-    A6 for low boxes: as A6, but every second copy of a crate that is only 170 mm
-    high is 2 cm shorter, to fit on the short side of the box. Higher crates in the
-    same selection keep full cards. A single copy is the short one; the full one is
-    what plain A6 is for.
+    A6 for low boxes: as A6, but the cards of a crate that is only 170 mm high are
+    2 cm shorter, to fit on every side of the box. Higher crates in the same
+    selection keep full cards.
     """
 
     template_name = 'crates/crate_card.html'
@@ -242,10 +241,10 @@ class CardSheetMixin:
                 'crate': crate,
                 'photos': list(crate.photos.all()[:self.max_photos]),
                 'public_url': public_url(crate, self.request),
-                'short': chosen == 'a6-170' and crate.crate_type.is_low and (copies == 1 or copy % 2 == 1),
+                'short': chosen == 'a6-170' and crate.crate_type.is_low,
             }
             for crate in crates
-            for copy in range(copies)
+            for _ in range(copies)
         ]
         query = self.request.GET.copy()
         query.pop('format', None)
@@ -473,7 +472,7 @@ class PrintDispatchView(LoginRequiredMixin, generic.View):
         'labels-ql': ('Labels als QL-Druckdatei (mit Schnitt)', 'crates:labels', 'ql'),
         'cards-a5': ('Karten DIN A5 (2 pro Blatt)', 'crates:cards', 'a5'),
         'cards-a6': ('Karten DIN A6 (4 pro Blatt)', 'crates:cards', 'a6'),
-        'cards-a6-170': ('Karten DIN A6 für 170-mm-Kisten (jede zweite 2 cm niedriger)', 'crates:cards', 'a6-170'),
+        'cards-a6-170': ('Karten DIN A6 für 170-mm-Kisten (2 cm niedriger)', 'crates:cards', 'a6-170'),
         'packlist': ('Packliste zum Ausdrucken', 'crates:packlist', 'html'),
         'packlist-csv': ('Packliste als CSV', 'crates:packlist', 'csv'),
         'packlist-md': ('Packliste als Markdown', 'crates:packlist', 'md'),

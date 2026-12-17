@@ -184,11 +184,10 @@ neuesten Fotos.
   `?format=a6` DIN A6 quer, vier Karten pro A4-Blatt im Querformat. Gedruckt
   wird über den Druckdialog des Browsers in 100 %, danach an den
   gestrichelten Linien schneiden.
-- Für 170 mm hohe Kisten gibt es `?format=a6-170`: wie A6, aber jede zweite
-  Karte einer Crate ist 2 cm niedriger (85 statt 105 mm), damit sie auf die
-  kurze Seite passt. Sie hat eine zusätzliche Schnittlinie. Höhere Kisten in
-  derselben Auswahl bekommen nur volle Karten, Typen ohne Höhenangabe gelten
-  als niedrig. Bei nur einem Exemplar kommt die niedrige Karte.
+- Für 170 mm hohe Kisten gibt es `?format=a6-170`: wie A6, aber die Karten sind
+  2 cm niedriger (85 statt 105 mm), damit sie auf alle Seiten passen. Sie haben
+  eine zusätzliche Schnittlinie. Höhere Kisten in derselben Auswahl bekommen
+  volle Karten, Typen ohne Höhenangabe gelten als niedrig.
 - Mehrere Karten zusammen: in der Liste Crates anhaken und „Karten A5“ oder
   „Karten A6“ wählen (`/cards/?c=0001&c=0002&format=a6`). Die Karten füllen
   die Blätter der Reihe nach, damit kein Platz leer bleibt.
