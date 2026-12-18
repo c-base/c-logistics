@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Labels{% endblock %}
+{% block content %}
+<h1>Labels</h1>
+<p class="muted">Labels, die zu keiner Crate gehören, für das 62-mm-Endlosband des QL-700. Die Druckdatei enthält den Schnitt nach jedem Label und geht roh an den Drucker: <code>lp -d Brother_QL-700 -o raw datei.bin</code>. Die Labels der Crates gibt es in der Liste und auf ihrer Detailseite.</p>
+{% for kind in kinds %}
+<div class="card transparent mb-2">
+  <div class="card-body d-flex flex-wrap gap-3 align-items-start">
+    <img class="label-preview" src="{% url 'crates:extra-label' kind.key %}" alt="Label „{{ kind.lines|join:" " }}“">
+    <div class="flex-grow-1" style="flex-basis: 14rem">
+      <h2>{{ kind.title }}</h2>
+      {% if kind.description %}<p>{{ kind.description }}</p>{% endif %}
+      <form class="actions align-items-center" method="get" action="{% url 'crates:extra-label-ql' kind.key %}">
+        <label class="label-count" title="Wie viele Labels gedruckt werden">
+          <input class="form-control" type="number" name="count" value="1" min="1" max="{{ max_count }}" inputmode="numeric" aria-label="Anzahl Labels „{{ kind.title }}“">×
+        </label>
+        <button class="btn btn-primary" title="Brother-Rasterdaten mit Schnitt, roh an den Drucker: lp -o raw">QL-Druckdatei laden</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

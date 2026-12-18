@@ -80,6 +80,7 @@
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'crates:list' %}">crates</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'crates:scan' %}">scannen</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'crates:extra-labels' %}">labels</a></li>
         {% if user.is_manager %}<li class="nav-item"><a class="nav-link" href="{% url 'crates:create' %}">neue crate</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'crates:templates' %}">vorlagen</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'crates:tags' %}">tags</a></li>

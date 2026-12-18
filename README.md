@@ -155,6 +155,13 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
     `cat crates-0001-0003-ql700.bin > /dev/usb/lp0`. Nur für 62-mm- und
     29-mm-Endlosband. Dieselbe Datei für eine einzelne Crate gibt es auf
     ihrer Detailseite unter „Label als QL-Druckdatei“.
+- Labels, die zu keiner Crate gehören, stehen unter „labels“ im Menü
+  (`/labels/extra/`), bisher „property of c-base e.V.“: drei Zeilen in der
+  Schrift der Crate-Labels, auf demselben Band, bedruckt knapp 36 mm lang. Die Anzahl (bis
+  100) wird dort eingestellt; heraus kommt eine QL-Druckdatei mit Schnitt nach
+  jedem Label (`/labels/extra/property-of-c-base.bin?count=20`), die wie oben
+  roh an den Drucker geht. Eine weitere Art ist ein Eintrag in `EXTRA_LABELS`
+  in `crates/labels.py`.
 - `PUBLIC_BASE_URL` (Umgebungsvariable) legt die Adresse fest, die in QR-Code
   und NFC-Tag steht. Sie muss feststehen, bevor Labels gedruckt werden.
 - `LABEL_WIDTH_PX` ist die Druckbreite der Rolle in Pixeln und damit die

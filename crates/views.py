@@ -20,7 +20,9 @@ from django.views import generic
 
 from .forms import CrateForm, CrateTemplateForm, ItemForm
 from .history import Contents, recording, restore, revisions_of, snapshot
-from .labels import FONTS, label_png, labels_pdf, labels_ql_raster, public_url
+from .labels import (
+    EXTRA_LABELS, FONTS, extra_label, extra_label_png, label_png, labels_pdf, labels_ql_raster, public_url, ql_raster,
+)
 from members.models import Member
 
 from .models import DEV_NULL_CODE, Crate, CrateTemplate, Item, Location, Photo, Tag, normalize_code
@@ -514,6 +516,46 @@ class LabelSheetView(LoginRequiredMixin, generic.View):
         else:
             response = HttpResponse(labels_pdf(labels), content_type='application/pdf')
             response['Content-Disposition'] = f'inline; filename="{name}-labels.pdf"'
+        return response
+
+
+class ExtraLabelsView(LoginRequiredMixin, generic.TemplateView):
+    """Labels that belong to no crate, e.g. "property of c-base e.V.": /labels/extra/
+
+    Each kind (EXTRA_LABELS in labels.py) is offered with a preview and a number field.
+    """
+
+    template_name = 'crates/extra_labels.html'
+    max_count = 100
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['kinds'] = [{'key': key, **spec} for key, spec in EXTRA_LABELS.items()]
+        context['max_count'] = self.max_count
+        return context
+
+
+class ExtraLabelView(LoginRequiredMixin, generic.View):
+    """One kind of extra label: the preview as PNG, or ?count=20 of them as a QL print file with cuts."""
+
+    def get(self, request, *args, **kwargs):
+        kind = kwargs['kind']
+        if kind not in EXTRA_LABELS:
+            raise Http404('Diese Art Label gibt es nicht.')
+        if kwargs['extension'] == 'png':
+            return HttpResponse(extra_label_png(kind), content_type='image/png')
+        try:
+            count = int(request.GET.get('count', ''))
+        except ValueError:
+            count = 1
+        count = min(max(count, 1), ExtraLabelsView.max_count)
+        try:
+            data = ql_raster([extra_label(kind)] * count)
+        except ValueError as error:
+            messages.error(request, str(error))
+            return redirect('crates:extra-labels')
+        response = HttpResponse(data, content_type='application/octet-stream')
+        response['Content-Disposition'] = f'attachment; filename="{kind}-{count}x-ql700.bin"'
         return response
 
 

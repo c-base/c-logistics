@@ -21,7 +21,7 @@ from django.urls import reverse
 from reversion.models import Revision
 
 from .history import revisions_of
-from .labels import FONTS, labels_ql_raster, nfc_logo, public_url, render_label
+from .labels import EXTRA_LABELS, FONTS, extra_label, labels_ql_raster, nfc_logo, public_url, ql_raster, render_label
 from .models import Crate, CrateTemplate, CrateType, Item, Location, Photo, Tag, format_code
 
 
@@ -1513,6 +1513,54 @@ class LabelSheetTests(TestCase):
     def test_ql_file_needs_a_known_tape_width(self):
         response = self.client.get(self.url, {'c': self.codes, 'format': 'ql'}, follow=True)
         self.assertContains(response, 'Keine QL-Rolle')
+
+    def test_property_label_has_three_centred_lines_across_the_tape(self):
+        self.assertEqual(EXTRA_LABELS['property-of-c-base']['lines'], ['property', 'of', 'c-base e.V.'])
+        label = extra_label('property-of-c-base')
+        self.assertEqual((label.mode, label.width), ('1', 696))
+        ink = ImageOps.invert(label.convert('L'))
+        left, top, right, bottom = ink.getbbox()
+        # the widest line fills the tape up to the margin, the text sits in the middle
+        self.assertLessEqual(abs(left - (696 - right)), 2)
+        self.assertGreater(right - left, 696 * 0.88)
+        self.assertLessEqual(abs(top - (label.height - bottom)), 2)
+        # three lines: two white bands between the rows that carry ink
+        rows = [bool(ink.crop((0, y, 696, y + 1)).getbbox()) for y in range(label.height)]
+        self.assertEqual(sum(1 for above, below in zip(rows, rows[1:]) if above and not below), 3)
+
+    def test_extra_labels_page_offers_every_kind_with_a_number_and_is_in_the_menu(self):
+        page = self.client.get(reverse('crates:extra-labels'))
+        self.assertContains(page, 'property of c-base e.V.')
+        self.assertContains(page, reverse('crates:extra-label', args=['property-of-c-base']))
+        self.assertContains(page, f'action="{reverse("crates:extra-label-ql", args=["property-of-c-base"])}"')
+        self.assertContains(page, 'name="count" value="1" min="1" max="100"')
+        self.assertContains(self.client.get(reverse('crates:list')), f'href="{reverse("crates:extra-labels")}">labels</a>')
+        preview = self.client.get(reverse('crates:extra-label', args=['property-of-c-base']))
+        self.assertEqual(preview['Content-Type'], 'image/png')
+        self.assertEqual(Image.open(io.BytesIO(preview.content)).size, extra_label('property-of-c-base').size)
+
+    def test_extra_labels_come_as_ql_file_with_as_many_cut_labels_as_asked(self):
+        url = reverse('crates:extra-label-ql', args=['property-of-c-base'])
+        label = extra_label('property-of-c-base')
+        response = self.client.get(url, {'count': '3'})
+        self.assertEqual(response['Content-Type'], 'application/octet-stream')
+        self.assertIn('attachment; filename="property-of-c-base-3x-ql700.bin"', response['Content-Disposition'])
+        self.assertEqual(response.content, ql_raster([label] * 3))
+        page = 13 + 4 + 4 + 4 + 5 + label.height * 93 + 1
+        self.assertEqual(len(response.content), 202 + 3 * page)
+        # one print-and-cut per label
+        for index in range(3):
+            block = response.content[202 + index * page:202 + (index + 1) * page]
+            self.assertEqual(block[13:25], b'\x1b\x69\x4d\x40' + b'\x1b\x69\x41\x01' + b'\x1b\x69\x4b\x08')
+            self.assertEqual(block[-1:], b'\x1a')
+        # without a usable number one label, never more than 100
+        self.assertEqual(self.client.get(url).content, ql_raster([label]))
+        self.assertEqual(self.client.get(url, {'count': 'viele'}).content, ql_raster([label]))
+        self.assertIn('-100x-', self.client.get(url, {'count': '5000'})['Content-Disposition'])
+        self.assertEqual(self.client.get(reverse('crates:extra-label-ql', args=['gibtsnicht'])).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertEqual(self.client.get(reverse('crates:extra-labels')).status_code, 302)
 
     def test_list_offers_label_printing_for_the_selection(self):
         response = self.client.get(reverse('crates:list'))

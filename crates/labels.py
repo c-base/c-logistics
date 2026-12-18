@@ -201,10 +201,77 @@ def render_label(url, code, tape_px=None, font=None, nfc=None):
     return image
 
 
-def label_png(url, code, font=None, nfc=None):
+def _png(image):
     buffer = io.BytesIO()
-    render_label(url, code, font=font, nfc=nfc).save(buffer, format='PNG', dpi=(LABEL_DPI, LABEL_DPI))
+    image.save(buffer, format='PNG', dpi=(LABEL_DPI, LABEL_DPI))
     return buffer.getvalue()
+
+
+def label_png(url, code, font=None, nfc=None):
+    return _png(render_label(url, code, font=font, nfc=nfc))
+
+
+# --- Labels that belong to no crate -----------------------------------------
+# Plain text labels on the same tape, offered on the page /labels/extra/.
+# A new kind is one more entry here: its key is part of the address and of the
+# file name, so only lower-case letters, digits and hyphens.
+EXTRA_LABELS = {
+    'property-of-c-base': {
+        'title': 'property of c-base e.V.',
+        'description': 'Eigentumsmarke für alles, was der c-base gehört.',
+        'lines': ['property', 'of', 'c-base e.V.'],
+    },
+}
+TEXT_MARGIN = 0.04       # margin around the text, as a fraction of the tape width
+TEXT_LINE_GAP = 0.3      # space between two lines, as a fraction of the line height
+
+
+def render_text_label(lines, tape_px=None, font=None):
+    """Draws lines of text centred below one another, across the full tape width.
+
+    All lines are set in the font of the crate labels and in the same size: as
+    large as the widest line allows. The image is as tall as the text needs.
+    """
+    tape_px = tape_px or settings.LABEL_WIDTH_PX
+    typeface = _Typeface(font or settings.LABEL_FONT)
+    margin = round(tape_px * TEXT_MARGIN)
+
+    def boxes(font):
+        return [font.getbbox(line, anchor='ls', features=typeface.features) for line in lines]
+
+    probe = typeface.font(1000)
+    widest = max(right - left for left, _, right, _ in boxes(probe))
+    line_font = typeface.font(1000 * (tape_px - 2 * margin) / widest)
+    inked = boxes(line_font)
+    # Same distance between all baselines, whatever letters a line happens to contain.
+    up, down = typeface.ink(line_font, ''.join(lines))
+    pitch = (up + down) * (1 + TEXT_LINE_GAP)
+    first_up, last_down = -inked[0][1], max(0, inked[-1][3])
+    height = math.ceil(2 * margin + first_up + pitch * (len(lines) - 1) + last_down)
+
+    image = Image.new('1', (tape_px, height), 1)
+    draw = ImageDraw.Draw(image)
+    for index, (line, (left, _, right, _)) in enumerate(zip(lines, inked)):
+        x = (tape_px - (right - left)) / 2 - left
+        draw.text((x, margin + first_up + index * pitch), line, font=line_font, fill=0, anchor='ls',
+                  features=typeface.features)
+    # The font's measures and the pixels actually set differ by a few dots:
+    # move the ink exactly into the middle.
+    box = ImageOps.invert(image.convert('L')).getbbox()
+    if box:
+        ink = image.crop(box)
+        image = Image.new('1', image.size, 1)
+        image.paste(ink, ((tape_px - ink.width) // 2, (height - ink.height) // 2))
+    return image
+
+
+def extra_label(kind, font=None):
+    """The image of one of the EXTRA_LABELS."""
+    return render_text_label(EXTRA_LABELS[kind]['lines'], font=font)
+
+
+def extra_label_png(kind):
+    return _png(extra_label(kind))
 
 
 # The printer cannot print on the first and last 3 mm of a label
@@ -263,15 +330,22 @@ QL_FEED_MARGIN = 35  # feed before and after each label in dots (3 mm), the defa
 
 
 def labels_ql_raster(labels, font=None):
-    """Several labels as a Brother QL raster file with a cut after each label.
+    """Several crate labels as a Brother QL raster file with a cut after each label.
 
-    `labels` is a list of (url, code). The file is sent to the printer
-    unchanged, e.g. `lp -d Brother_QL-700 -o raw labels.bin`.
+    `labels` is a list of (url, code).
+    """
+    return ql_raster([render_label(url, code, font=font) for url, code in labels])
+
+
+def ql_raster(images):
+    """Label images as a Brother QL raster file with a cut after each label.
+
+    The file is sent to the printer unchanged, e.g.
+    `lp -d Brother_QL-700 -o raw labels.bin`.
     """
     data = bytearray(b'\x00' * 200)  # discard commands in progress
     data += b'\x1b\x40'               # ESC @  reset the printer
-    for index, (url, code) in enumerate(labels):
-        label = render_label(url, code, font=font)
+    for index, label in enumerate(images):
         if label.width not in QL_ENDLESS_TAPES:
             raise ValueError(f'Keine QL-Rolle mit {label.width} Pixeln Druckbreite bekannt (LABEL_WIDTH_PX).')
         tape_mm, offset_right = QL_ENDLESS_TAPES[label.width]

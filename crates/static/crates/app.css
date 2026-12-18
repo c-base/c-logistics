@@ -225,6 +225,9 @@ details.section:not([open]) > summary { margin-bottom: 0; padding-bottom: 0.5rem
 .print-bar .print-what select { flex: 1 1 auto; min-width: 0; padding-top: 4px; padding-bottom: 4px; text-overflow: ellipsis; }
 .print-bar .copies { display: flex; align-items: center; gap: 0.3rem; margin: 0; white-space: nowrap; flex: none; }
 .print-bar .copies input { width: 3.6rem; padding: 4px 8px; text-align: right; }
+/* Number of labels on the page of the extra labels (/labels/extra/) */
+.label-count { display: flex; align-items: center; gap: 0.3rem; margin: 0; white-space: nowrap; flex: none; }
+.label-count input { width: 4.5rem; text-align: right; }
 .print-bar .btn { flex: none; }
 .print-bar .tag-what { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex: 1 1 100%; min-width: 0; }
 .print-bar .tag-what select { flex: 0 1 18rem; min-width: 0; padding-top: 4px; padding-bottom: 4px; }
