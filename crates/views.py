@@ -66,21 +66,6 @@ def manifest(request):
     return JsonResponse(data, content_type='application/manifest+json')
 
 
-class ScanView(LoginRequiredMixin, generic.TemplateView):
-    """Scans the QR code of a label with the camera and opens its crate: /scan/
-
-    Reading happens in the browser (see scan.js); the server only says which
-    hosts a label may point to.
-    """
-
-    template_name = 'crates/scan.html'
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['label_hosts'] = label_hosts(self.request)
-        return context
-
-
 def label_hosts(request):
     """The hosts a label may point to, for the scanner in the browser."""
     # Labels carry PUBLIC_BASE_URL; without it, the address the app is opened under.
@@ -90,8 +75,9 @@ def label_hosts(request):
     return ' '.join(sorted(hosts))
 
 
-# Scan modes: scanning one crate after the other, and each gets the same change.
-# A new mode is one more entry; its key is part of the address.
+# Scan modes: scanning one crate after the other, and each gets the same change
+# instead of being opened. A new mode is one more entry; its key is the ?mode= of
+# the address.
 #   add / remove   tags every scanned crate gets or loses (tags to add are created if missing)
 #   done / already what the scanner says after a scan that changed something / changed nothing
 SCAN_MODES = {
@@ -103,42 +89,49 @@ SCAN_MODES = {
         'done': 'verladen',
         'already': 'war schon verladen',
     },
+    'entladen': {
+        'title': 'Entladen',
+        'description': 'Jede gescannte Crate verliert das Tag status:verladen.',
+        'add': [],
+        'remove': ['status:verladen'],
+        'done': 'entladen',
+        'already': 'war nicht verladen',
+    },
 }
 
 
-class ScanModesView(LoginRequiredMixin, generic.TemplateView):
-    """The scan modes to choose from: /scan/modes/"""
+class ScanView(LoginRequiredMixin, generic.TemplateView):
+    """Scans the QR code of a label with the camera: /scan/
 
-    template_name = 'crates/scan_modes.html'
+    Without a mode the crate that was read is opened. In a scan mode
+    (/scan/?mode=verladen, see SCAN_MODES) the page stays, reads NFC tags as well
+    where the browser can, and posts every ID that was read back to its own
+    address; the answer is JSON and says what happened.
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['modes'] = [{'key': key, **mode} for key, mode in SCAN_MODES.items()]
-        return context
-
-
-class ScanModeView(LoginRequiredMixin, generic.TemplateView):
-    """One scan mode: /scan/modes/verladen/
-
-    The page reads QR codes and, where the browser can, NFC tags (see scan.js) and
-    posts every ID that was read; the answer is JSON and says what happened.
+    Reading happens in the browser (see scan.js); the server only says which
+    hosts a label may point to.
     """
 
-    template_name = 'crates/scan_mode.html'
+    template_name = 'crates/scan.html'
 
     def dispatch(self, request, *args, **kwargs):
-        self.mode = SCAN_MODES.get(kwargs['mode'])
-        if self.mode is None:
+        self.mode_key = request.GET.get('mode', '')
+        if self.mode_key and self.mode_key not in SCAN_MODES:
             raise Http404('Diesen Scan-Modus gibt es nicht.')
+        self.mode = SCAN_MODES.get(self.mode_key)
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['mode'] = self.mode
         context['label_hosts'] = label_hosts(self.request)
+        context['mode'] = self.mode
+        context['mode_key'] = self.mode_key
+        context['modes'] = [{'key': key, **mode} for key, mode in SCAN_MODES.items()]
         return context
 
     def post(self, request, *args, **kwargs):
+        if self.mode is None:
+            return JsonResponse({'ok': False, 'message': 'Es ist kein Scan-Modus gewählt.'}, status=400)
         code = request.POST.get('code', '')
         if not re.fullmatch(r'[0-9A-Fa-f]{1,4}', code):
             return JsonResponse({'ok': False, 'message': 'Das ist keine ID einer Crate.'}, status=400)

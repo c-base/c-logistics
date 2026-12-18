@@ -328,7 +328,11 @@ a.shot:hover { border-color: var(--cl-primary); }
 .scan-status.error { color: #ff5a4d; }
 .scan-status.ok { color: #77b300; }
 .scan-actions { max-width: 30rem; margin: 0 auto; justify-content: center; }
-/* Scan modes: what has been scanned since the page was opened, newest first */
+/* Scan modes: the choice above the camera; in a mode the frame is dashed, because a scan changes the crate */
+.scan-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; max-width: 30rem; margin: 0 auto 0.75rem; }
+.scan-modes .btn { flex: 1 1 0; }
+.scanner.acting::after { border-style: dashed; border-width: 4px; }
+/* … and what has been scanned since the page was opened, newest first */
 .scan-log { max-width: 30rem; margin: 1.25rem auto 0; }
 .scan-log ul { list-style: none; margin: 0; padding: 0; }
 .scan-log li { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.35rem 0; border-bottom: 1px solid var(--cl-field-border); }

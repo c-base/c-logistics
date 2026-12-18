@@ -80,12 +80,17 @@
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'crates:list' %}">crates</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'crates:scan' %}">scannen</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'crates:scan-modes' %}">scan-modi</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'crates:extra-labels' %}">labels</a></li>
-        {% if user.is_manager %}<li class="nav-item"><a class="nav-link" href="{% url 'crates:create' %}">neue crate</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'crates:templates' %}">vorlagen</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'crates:tags' %}">tags</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'crates:locations' %}">lagerorte</a></li>{% endif %}
+        {% if user.is_manager %}<li class="nav-item"><a class="nav-link" href="{% url 'crates:create' %}">neue crate</a></li>{% endif %}
+        <li class="nav-item dropdown">
+          <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">verwalten</button>
+          <ul class="dropdown-menu">
+            {# Locations, tags and templates are kept by managers; the labels are for everyone. #}
+            {% if user.is_manager %}<li><a class="dropdown-item" href="{% url 'crates:locations' %}">lagerorte</a></li>
+            <li><a class="dropdown-item" href="{% url 'crates:tags' %}">tags</a></li>
+            <li><a class="dropdown-item" href="{% url 'crates:templates' %}">vorlagen</a></li>{% endif %}
+            <li><a class="dropdown-item" href="{% url 'crates:extra-labels' %}">labels</a></li>
+          </ul>
+        </li>
         {% if user.is_staff %}<li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">admin</a></li>{% endif %}
       </ul>
       <ul class="navbar-nav align-items-md-center">

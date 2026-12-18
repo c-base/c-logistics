@@ -8,7 +8,7 @@
 // Only codes that point to a crate of this app are followed: the address has to
 // be on one of the hosts in data-hosts and consist of nothing but an ID.
 //
-// With data-action-url the page is a scan mode (/scan/modes/…): a crate that was
+// With data-action-url the page is a scan mode (/scan/?mode=…): a crate that was
 // read is not opened but posted to that address, the answer goes into the list
 // below the camera, and the scanner keeps looking for the next one. There, NFC
 // tags are read as well where the browser can do it (Chrome on Android).

@@ -83,7 +83,7 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   gewählten als Haken da, weitere kommen über ein Feld dazu, das die übrigen
   zum Anklicken aufklappt und beim Tippen eingrenzt. Eine Crate kann mehrere
   Tags desselben Bereichs haben.
-- Die Auswahl pflegen Manager unter „tags“ in der Navigation (`/tags/`):
+- Die Auswahl pflegen Manager unter „verwalten“ → „tags“ in der Navigation (`/tags/`):
   anlegen (auch mehrere auf einmal), umbenennen, löschen. Beim Umbenennen
   behalten die Crates das Tag, beim Löschen verlieren sie es. Im Admin geht
   dasselbe unter „Tags“.
@@ -105,8 +105,8 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
 - Mit `format=md` (Verweis „Markdown“) kommt die Packliste als Markdown-Datei
   mit einer Checkliste zum Abhaken (`- [ ]`), etwa für Wiki, Pad oder Issue;
   die ID verweist auf die Crate.
-- Lagerorte sind optional. Die Auswahl pflegen Manager unter „lagerorte“ in
-  der Navigation (`/locations/`): anlegen, Name und Beschreibung ändern,
+- Lagerorte sind optional. Die Auswahl pflegen Manager unter „verwalten“ →
+  „lagerorte“ in der Navigation (`/locations/`): anlegen, Name und Beschreibung ändern,
   löschen. Beim Löschen stehen die Crates dort danach ohne Lagerort da. Im
   Admin geht dasselbe unter „Lagerorte“.
 - Die Crate `0000` (/dev/null) lässt sich nicht löschen – weder über die
@@ -155,7 +155,7 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
     `cat crates-0001-0003-ql700.bin > /dev/usb/lp0`. Nur für 62-mm- und
     29-mm-Endlosband. Dieselbe Datei für eine einzelne Crate gibt es auf
     ihrer Detailseite unter „Label als QL-Druckdatei“.
-- Labels, die zu keiner Crate gehören, stehen unter „labels“ im Menü
+- Labels, die zu keiner Crate gehören, stehen im Menü unter „verwalten“ → „labels“
   (`/labels/extra/`), bisher „property of c-base e.V.“: drei Zeilen in der
   Schrift der Crate-Labels, auf demselben Band, bedruckt gut 32 mm lang. Die Anzahl (bis
   100) wird dort eingestellt; heraus kommt eine QL-Druckdatei mit Schnitt nach
@@ -290,7 +290,7 @@ Beim Provider als Redirect-URI eintragen: `<PUBLIC_BASE_URL>/accounts/oidc/callb
   Auswahl (`/new/?template=<Nummer>`); eine Vorlage füllt Bezeichnung,
   Beschreibung, Typ, Verantwortliche, Lagerort und Tags vor. Mitgeliefert wird
   „leer“ mit „unbecannt“ als Verantwortlichem. Manager pflegen die Vorlagen
-  unter „vorlagen“ in der Navigation (`/templates/`). Crates behalten keine
+  unter „verwalten“ → „vorlagen“ in der Navigation (`/templates/`). Crates behalten keine
   Verbindung zu ihrer Vorlage: Wer sie ändert oder löscht, ändert keine Crate.
 - Mehrere auf einmal: „Anzahl“ im Formular für eine neue Crate (1 bis 50)
   legt dieselbe Crate mehrfach an, jede mit eigener ID – mit Vorlage, als Klon
@@ -381,15 +381,16 @@ und NFC-Tags – öffnen sich in der App.
   sonst mit [jsQR](https://github.com/cozmo/jsQR) (Apache 2.0, liegt unter
   `crates/static/crates/vendor/`). Die Kamera setzt HTTPS voraus; wo das
   Telefon es anbietet, gibt es einen Knopf für das Licht.
-- „scan-modi“ in der Navigation (`/scan/modes/`) startet Scan-Modi: Dort wird
-  eine Crate nach der anderen gescannt, und jede bekommt sofort dieselbe
-  Änderung. Bisher gibt es „Verladen“ (`/scan/modes/verladen/`): jede
-  gescannte Crate bekommt das Tag `status:verladen` (wird angelegt, falls es
-  fehlt), mit Eintrag im Verlauf. Gelesen wird der QR-Code mit demselben
-  Scanner wie oben und, mit Chrome auf Android nach einem Tipp auf „NFC-Tags
-  mitlesen“, auch der NFC-Tag. Unter der Kamera steht, was seit dem Öffnen
-  der Seite gescannt wurde. Ein weiterer Modus ist ein Eintrag in
-  `SCAN_MODES` in `crates/views.py` mit den Tags, die er setzt und entfernt.
+- Über der Kamera lässt sich wählen, was ein Scan tut. „Öffnen“ ist der
+  Normalfall und bei jedem Aufruf voreingestellt. In einem Scan-Modus
+  (`/scan/?mode=verladen`) wird eine Crate nach der anderen gescannt, und jede
+  wird sofort geändert, mit Eintrag im Verlauf: „Verladen“ setzt das Tag
+  `status:verladen` (wird angelegt, falls es fehlt), „Entladen“ nimmt es wieder
+  weg. Gelesen wird dort außer dem QR-Code, mit Chrome auf Android nach einem
+  Tipp auf „NFC-Tags mitlesen“, auch der NFC-Tag. Unter der Kamera steht, was
+  seit dem Öffnen der Seite gescannt wurde; der Rahmen ist in einem Modus
+  gestrichelt. Ein weiterer Modus ist ein Eintrag in `SCAN_MODES` in
+  `crates/views.py` mit den Tags, die er setzt und entfernt.
 - Das Manifest kommt von `/manifest.webmanifest`, die Icons liegen unter
   `crates/static/crates/icons/`.
 - Die Icons zeigen vorerst das Stationslogo aus

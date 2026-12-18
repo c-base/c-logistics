@@ -315,28 +315,29 @@ class CrateTests(TestCase):
         self.client.logout()
         self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
 
-    def test_scan_modes_are_in_the_menu_and_lead_to_a_scanner_that_posts(self):
-        modes, url = reverse('crates:scan-modes'), reverse('crates:scan-mode', args=['verladen'])
-        self.assertEqual((modes, url), ('/scan/modes/', '/scan/modes/verladen/'))
-        self.assertContains(self.client.get(reverse('crates:list')), f'href="{modes}">scan-modi</a>')
-        page = self.client.get(modes)
-        self.assertContains(page, 'status:verladen')
-        self.assertContains(page, f'href="{url}"')
+    def test_scanner_offers_the_scan_modes_and_posts_in_one(self):
+        plain = reverse('crates:scan')
+        url = f'{plain}?mode=verladen'
+        page = self.client.get(plain)
+        # without a mode the crate is opened: nothing to post to, no list
+        for text in (f'href="{url}"', f'href="{plain}?mode=entladen"', f'href="{plain}" aria-current="page"'):
+            self.assertContains(page, text)
+        for text in ('data-action-url', 'id="scan-list"', 'id="scan-nfc"', 'scanner acting'):
+            self.assertNotContains(page, text)
         scanner = self.client.get(url)
-        for text in ('<h1>Verladen</h1>', 'data-hosts="testserver"', f'data-action-url="{url}"', 'data-csrf="',
-                     'id="scan-nfc" hidden', 'id="scan-list"', 'crates/scan.js'):
+        for text in ('<h1>Verladen</h1>', 'status:verladen', 'data-hosts="testserver"', f'data-action-url="{url}"', 'data-csrf="',
+                     'id="scan-nfc" hidden', 'id="scan-list"', 'scanner acting', f'href="{url}" aria-current="page"'):
             self.assertContains(scanner, text)
-        # the plain scanner stays as it is: it opens the crate
-        self.assertNotContains(self.client.get(reverse('crates:scan')), 'data-action-url')
-        self.assertEqual(self.client.get(reverse('crates:scan-mode', args=['gibtsnicht'])).status_code, 404)
+        self.assertContains(self.client.get(f'{plain}?mode=entladen'), '<h1>Entladen</h1>')
+        self.assertEqual(self.client.get(f'{plain}?mode=gibtsnicht').status_code, 404)
+        # posting needs a mode
+        self.assertEqual(self.client.post(plain, {'code': self.crate.code}).status_code, 400)
         self.client.logout()
-        for address in (modes, url):
-            self.assertRedirects(self.client.get(address), f"{reverse('login')}?next={address}")
         self.assertEqual(self.client.post(url, {'code': self.crate.code}).status_code, 302)
         self.assertFalse(self.crate.tags.exists())
 
     def test_scanning_in_mode_verladen_tags_the_crate_once_and_records_it(self):
-        url = reverse('crates:scan-mode', args=['verladen'])
+        url = reverse('crates:scan') + '?mode=verladen'
         self.assertFalse(Tag.objects.filter(scope='status').exists())
         # the ID comes as the label spells it, in any case
         answer = self.client.post(url, {'code': self.crate.code.lower()})
@@ -359,6 +360,35 @@ class CrateTests(TestCase):
         self.assertEqual((missing.status_code, missing.json()['message']), (404, 'Die Crate FFFE gibt es nicht.'))
         for bad in ('', 'unsinn', '12345'):
             self.assertEqual(self.client.post(url, {'code': bad}).status_code, 400)
+
+    def test_scanning_in_mode_entladen_takes_the_tag_away_again(self):
+        load, unload = (reverse('crates:scan') + f'?mode={mode}' for mode in ('verladen', 'entladen'))
+        other = Tag.objects.create(scope='eva', value='40c3')
+        self.crate.tags.add(other)
+        # not loaded: nothing to do, and the tag is not created for it
+        answer = self.client.post(unload, {'code': self.crate.code}).json()
+        self.assertEqual((answer['changed'], answer['message']), (False, 'war nicht verladen'))
+        self.assertFalse(Tag.objects.filter(scope='status').exists())
+        self.client.post(load, {'code': self.crate.code})
+        answer = self.client.post(unload, {'code': self.crate.code}).json()
+        self.assertEqual((answer['changed'], answer['message']), (True, 'entladen'))
+        # only the status goes, other tags stay
+        self.assertEqual([str(tag) for tag in self.crate.tags.all()], ['eva:40c3'])
+        self.assertEqual(revisions_of(self.crate)[0].comment, 'Scan „Entladen“ – Tags entfernt: status:verladen')
+
+    def test_menu_keeps_locations_tags_templates_and_labels_under_verwalten(self):
+        pages = {name: reverse(f'crates:{name}') for name in ('locations', 'tags', 'templates', 'extra-labels')}
+        menu = self.client.get(reverse('crates:list'))
+        self.assertContains(menu, 'data-bs-toggle="dropdown" aria-expanded="false">verwalten</button>')
+        # everyone prints labels; the rest is kept by managers
+        self.assertContains(menu, f'<a class="dropdown-item" href="{pages["extra-labels"]}">labels</a>')
+        for name in ('locations', 'tags', 'templates'):
+            self.assertNotContains(menu, f'href="{pages[name]}"')
+        self.make_manager()
+        menu = self.client.get(reverse('crates:list'))
+        for name, label in (('locations', 'lagerorte'), ('tags', 'tags'), ('templates', 'vorlagen'), ('extra-labels', 'labels')):
+            self.assertContains(menu, f'<a class="dropdown-item" href="{pages[name]}">{label}</a>')
+            self.assertNotContains(menu, f'<a class="nav-link" href="{pages[name]}"')
 
     def test_mine_filter(self):
         response = self.client.get(reverse('crates:list'), {'mine': '1'})
@@ -1573,13 +1603,12 @@ class LabelSheetTests(TestCase):
         rows = [bool(ink.crop((0, y, 696, y + 1)).getbbox()) for y in range(label.height)]
         self.assertEqual(sum(1 for above, below in zip(rows, rows[1:]) if above and not below), 3)
 
-    def test_extra_labels_page_offers_every_kind_with_a_number_and_is_in_the_menu(self):
+    def test_extra_labels_page_offers_every_kind_with_a_number(self):
         page = self.client.get(reverse('crates:extra-labels'))
         self.assertContains(page, 'property of c-base e.V.')
         self.assertContains(page, reverse('crates:extra-label', args=['property-of-c-base']))
         self.assertContains(page, f'action="{reverse("crates:extra-label-ql", args=["property-of-c-base"])}"')
         self.assertContains(page, 'name="count" value="1" min="1" max="100"')
-        self.assertContains(self.client.get(reverse('crates:list')), f'href="{reverse("crates:extra-labels")}">labels</a>')
         preview = self.client.get(reverse('crates:extra-label', args=['property-of-c-base']))
         self.assertEqual(preview['Content-Type'], 'image/png')
         self.assertEqual(Image.open(io.BytesIO(preview.content)).size, extra_label('property-of-c-base').size)

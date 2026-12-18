@@ -1,17 +1,32 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}QR-Code scannen{% endblock %}
+{% block title %}{% if mode %}{{ mode.title }} · Scan-Modus{% else %}QR-Code scannen{% endif %}{% endblock %}
 {% block content %}
-<h1>QR-Code scannen</h1>
-{# 0000 in data-crate-url stands for the ID that was read; see scan.js #}
-<div class="scanner" id="scanner" data-hosts="{{ label_hosts }}" data-crate-url="{% url 'crates:detail' '0000' %}"
-     data-fallback="{% static 'crates/vendor/jsQR.js' %}">
+<h1>{% if mode %}{{ mode.title }}{% else %}QR-Code scannen{% endif %}</h1>
+{# What a scan does. "Öffnen" is where every visit starts; the modes change each crate that is scanned. #}
+<nav class="scan-modes" aria-label="Was ein Scan tut">
+  <a class="btn {% if mode %}btn-secondary{% else %}btn-primary{% endif %}" href="{% url 'crates:scan' %}"{% if not mode %} aria-current="page"{% endif %}>Öffnen</a>
+  {% for entry in modes %}
+  <a class="btn {% if entry.key == mode_key %}btn-primary{% else %}btn-secondary{% endif %}" href="{% url 'crates:scan' %}?mode={{ entry.key }}"{% if entry.key == mode_key %} aria-current="page"{% endif %} title="{{ entry.description }}">{{ entry.title }}</a>
+  {% endfor %}
+</nav>
+<p class="scan-status scan-mode-note">{% if mode %}{{ mode.description }}{% else %}Die gescannte Crate wird geöffnet.{% endif %}</p>
+{# 0000 in data-crate-url stands for the ID that was read; data-action-url switches scan.js to the scan mode. See scan.js #}
+<div class="scanner{% if mode %} acting{% endif %}" id="scanner" data-hosts="{{ label_hosts }}" data-crate-url="{% url 'crates:detail' '0000' %}"
+     data-fallback="{% static 'crates/vendor/jsQR.js' %}"{% if mode %} data-action-url="{% url 'crates:scan' %}?mode={{ mode_key }}" data-csrf="{{ csrf_token }}"{% endif %}>
   <video id="scan-video" playsinline muted></video>
 </div>
 <p class="scan-status" id="scan-status" role="status">Kamera wird gestartet …</p>
 <div class="actions scan-actions">
   <button type="button" class="btn btn-secondary" id="scan-torch" hidden>Licht an</button>
+  {% if mode %}<button type="button" class="btn btn-secondary" id="scan-nfc" hidden>NFC-Tags mitlesen</button>{% endif %}
   <a class="btn btn-secondary" href="{% url 'crates:list' %}">Zur Liste</a>
 </div>
+{% if mode %}
+<div class="scan-log">
+  <h2>Gescannt: <span id="scan-count">0</span></h2>
+  <ul id="scan-list"></ul>
+</div>
+{% endif %}
 <script src="{% static 'crates/scan.js' %}"></script>
 {% endblock %}
