@@ -223,7 +223,7 @@ EXTRA_LABELS = {
     },
 }
 TEXT_MARGIN = 0.04       # margin around the text, as a fraction of the tape width
-TEXT_LINE_GAP = 0.3      # space between two lines, as a fraction of the line height
+TEXT_LINE_GAP = 0.12     # space between two lines, as a fraction of the line height
 
 
 def render_text_label(lines, tape_px=None, font=None):

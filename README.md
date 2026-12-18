@@ -157,7 +157,7 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
     ihrer Detailseite unter „Label als QL-Druckdatei“.
 - Labels, die zu keiner Crate gehören, stehen unter „labels“ im Menü
   (`/labels/extra/`), bisher „property of c-base e.V.“: drei Zeilen in der
-  Schrift der Crate-Labels, auf demselben Band, bedruckt knapp 36 mm lang. Die Anzahl (bis
+  Schrift der Crate-Labels, auf demselben Band, bedruckt gut 32 mm lang. Die Anzahl (bis
   100) wird dort eingestellt; heraus kommt eine QL-Druckdatei mit Schnitt nach
   jedem Label (`/labels/extra/property-of-c-base.bin?count=20`), die wie oben
   roh an den Drucker geht. Eine weitere Art ist ein Eintrag in `EXTRA_LABELS`
