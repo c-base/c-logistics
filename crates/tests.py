@@ -315,6 +315,51 @@ class CrateTests(TestCase):
         self.client.logout()
         self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
 
+    def test_scan_modes_are_in_the_menu_and_lead_to_a_scanner_that_posts(self):
+        modes, url = reverse('crates:scan-modes'), reverse('crates:scan-mode', args=['verladen'])
+        self.assertEqual((modes, url), ('/scan/modes/', '/scan/modes/verladen/'))
+        self.assertContains(self.client.get(reverse('crates:list')), f'href="{modes}">scan-modi</a>')
+        page = self.client.get(modes)
+        self.assertContains(page, 'status:verladen')
+        self.assertContains(page, f'href="{url}"')
+        scanner = self.client.get(url)
+        for text in ('<h1>Verladen</h1>', 'data-hosts="testserver"', f'data-action-url="{url}"', 'data-csrf="',
+                     'id="scan-nfc" hidden', 'id="scan-list"', 'crates/scan.js'):
+            self.assertContains(scanner, text)
+        # the plain scanner stays as it is: it opens the crate
+        self.assertNotContains(self.client.get(reverse('crates:scan')), 'data-action-url')
+        self.assertEqual(self.client.get(reverse('crates:scan-mode', args=['gibtsnicht'])).status_code, 404)
+        self.client.logout()
+        for address in (modes, url):
+            self.assertRedirects(self.client.get(address), f"{reverse('login')}?next={address}")
+        self.assertEqual(self.client.post(url, {'code': self.crate.code}).status_code, 302)
+        self.assertFalse(self.crate.tags.exists())
+
+    def test_scanning_in_mode_verladen_tags_the_crate_once_and_records_it(self):
+        url = reverse('crates:scan-mode', args=['verladen'])
+        self.assertFalse(Tag.objects.filter(scope='status').exists())
+        # the ID comes as the label spells it, in any case
+        answer = self.client.post(url, {'code': self.crate.code.lower()})
+        self.assertEqual(answer.json(), {
+            'ok': True, 'code': self.crate.code, 'name': 'Kabelkiste', 'changed': True, 'message': 'verladen',
+        })
+        self.assertEqual([str(tag) for tag in self.crate.tags.all()], ['status:verladen'])
+        newest = revisions_of(self.crate)[0]
+        self.assertEqual(newest.comment, 'Scan „Verladen“ – Tags gesetzt: status:verladen')
+        self.assertEqual(newest.user, self.member)
+        # a second scan changes and records nothing
+        count = len(revisions_of(self.crate))
+        again = self.client.post(url, {'code': self.crate.code}).json()
+        self.assertEqual((again['changed'], again['message']), (False, 'war schon verladen'))
+        self.assertEqual(len(revisions_of(self.crate)), count)
+        self.assertEqual(Tag.objects.filter(scope='status', value='verladen').count(), 1)
+        # other crates are untouched; unknown and malformed IDs are told apart
+        self.assertFalse(self.other_crate.tags.exists())
+        missing = self.client.post(url, {'code': 'FFFE'})
+        self.assertEqual((missing.status_code, missing.json()['message']), (404, 'Die Crate FFFE gibt es nicht.'))
+        for bad in ('', 'unsinn', '12345'):
+            self.assertEqual(self.client.post(url, {'code': bad}).status_code, 400)
+
     def test_mine_filter(self):
         response = self.client.get(reverse('crates:list'), {'mine': '1'})
         self.assertContains(response, 'Kabelkiste')

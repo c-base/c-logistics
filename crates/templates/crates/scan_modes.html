@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Scan-Modi{% endblock %}
+{% block content %}
+<h1>Scan-Modi</h1>
+<p class="muted">Einen Modus starten und dann eine Crate nach der anderen scannen – per QR-Code oder, mit Chrome auf Android, per NFC-Tag. Jede gescannte Crate wird sofort geändert.</p>
+{% for mode in modes %}
+<div class="card transparent mb-2">
+  <div class="card-body d-flex flex-wrap gap-3 align-items-center">
+    <div class="flex-grow-1" style="flex-basis: 14rem">
+      <h2>{{ mode.title }}</h2>
+      <p class="m-0">{{ mode.description }}</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'crates:scan-mode' mode.key %}">{{ mode.title }} starten</a>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

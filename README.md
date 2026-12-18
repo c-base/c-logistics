@@ -381,6 +381,15 @@ und NFC-Tags – öffnen sich in der App.
   sonst mit [jsQR](https://github.com/cozmo/jsQR) (Apache 2.0, liegt unter
   `crates/static/crates/vendor/`). Die Kamera setzt HTTPS voraus; wo das
   Telefon es anbietet, gibt es einen Knopf für das Licht.
+- „scan-modi“ in der Navigation (`/scan/modes/`) startet Scan-Modi: Dort wird
+  eine Crate nach der anderen gescannt, und jede bekommt sofort dieselbe
+  Änderung. Bisher gibt es „Verladen“ (`/scan/modes/verladen/`): jede
+  gescannte Crate bekommt das Tag `status:verladen` (wird angelegt, falls es
+  fehlt), mit Eintrag im Verlauf. Gelesen wird der QR-Code mit demselben
+  Scanner wie oben und, mit Chrome auf Android nach einem Tipp auf „NFC-Tags
+  mitlesen“, auch der NFC-Tag. Unter der Kamera steht, was seit dem Öffnen
+  der Seite gescannt wurde. Ein weiterer Modus ist ein Eintrag in
+  `SCAN_MODES` in `crates/views.py` mit den Tags, die er setzt und entfernt.
 - Das Manifest kommt von `/manifest.webmanifest`, die Icons liegen unter
   `crates/static/crates/icons/`.
 - Die Icons zeigen vorerst das Stationslogo aus

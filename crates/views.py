@@ -77,12 +77,93 @@ class ScanView(LoginRequiredMixin, generic.TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Labels carry PUBLIC_BASE_URL; without it, the address the app is opened under.
-        hosts = {self.request.get_host()}
-        if settings.PUBLIC_BASE_URL:
-            hosts.add(urlsplit(settings.PUBLIC_BASE_URL).netloc)
-        context['label_hosts'] = ' '.join(sorted(hosts))
+        context['label_hosts'] = label_hosts(self.request)
         return context
+
+
+def label_hosts(request):
+    """The hosts a label may point to, for the scanner in the browser."""
+    # Labels carry PUBLIC_BASE_URL; without it, the address the app is opened under.
+    hosts = {request.get_host()}
+    if settings.PUBLIC_BASE_URL:
+        hosts.add(urlsplit(settings.PUBLIC_BASE_URL).netloc)
+    return ' '.join(sorted(hosts))
+
+
+# Scan modes: scanning one crate after the other, and each gets the same change.
+# A new mode is one more entry; its key is part of the address.
+#   add / remove   tags every scanned crate gets or loses (tags to add are created if missing)
+#   done / already what the scanner says after a scan that changed something / changed nothing
+SCAN_MODES = {
+    'verladen': {
+        'title': 'Verladen',
+        'description': 'Jede gescannte Crate bekommt das Tag status:verladen.',
+        'add': ['status:verladen'],
+        'remove': [],
+        'done': 'verladen',
+        'already': 'war schon verladen',
+    },
+}
+
+
+class ScanModesView(LoginRequiredMixin, generic.TemplateView):
+    """The scan modes to choose from: /scan/modes/"""
+
+    template_name = 'crates/scan_modes.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['modes'] = [{'key': key, **mode} for key, mode in SCAN_MODES.items()]
+        return context
+
+
+class ScanModeView(LoginRequiredMixin, generic.TemplateView):
+    """One scan mode: /scan/modes/verladen/
+
+    The page reads QR codes and, where the browser can, NFC tags (see scan.js) and
+    posts every ID that was read; the answer is JSON and says what happened.
+    """
+
+    template_name = 'crates/scan_mode.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        self.mode = SCAN_MODES.get(kwargs['mode'])
+        if self.mode is None:
+            raise Http404('Diesen Scan-Modus gibt es nicht.')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['mode'] = self.mode
+        context['label_hosts'] = label_hosts(self.request)
+        return context
+
+    def post(self, request, *args, **kwargs):
+        code = request.POST.get('code', '')
+        if not re.fullmatch(r'[0-9A-Fa-f]{1,4}', code):
+            return JsonResponse({'ok': False, 'message': 'Das ist keine ID einer Crate.'}, status=400)
+        code = normalize_code(code)
+        crate = Crate.objects.filter(code=code).first()
+        if crate is None:
+            return JsonResponse({'ok': False, 'message': f'Die Crate {code} gibt es nicht.'}, status=404)
+        present = set(crate.tags.all())
+        add = [Tag.objects.get_or_create(scope=scope, value=value)[0] for scope, value in map(Tag.parse, self.mode['add'])]
+        add = [tag for tag in add if tag not in present]
+        remove = [tag for tag in map(Tag.find, self.mode['remove']) if tag in present]
+        if add or remove:
+            changes = []
+            if add:
+                changes.append('Tags gesetzt: ' + ', '.join(str(tag) for tag in add))
+            if remove:
+                changes.append('Tags entfernt: ' + ', '.join(str(tag) for tag in remove))
+            with recording(request.user, f'Scan „{self.mode["title"]}“ – {"; ".join(changes)}', crate):
+                crate.tags.add(*add)
+                crate.tags.remove(*remove)
+        changed = bool(add or remove)
+        return JsonResponse({
+            'ok': True, 'code': crate.code, 'name': crate.name, 'changed': changed,
+            'message': self.mode['done' if changed else 'already'],
+        })
 
 
 class CrateLookupMixin:

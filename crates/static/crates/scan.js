@@ -7,6 +7,11 @@
 //
 // Only codes that point to a crate of this app are followed: the address has to
 // be on one of the hosts in data-hosts and consist of nothing but an ID.
+//
+// With data-action-url the page is a scan mode (/scan/modes/…): a crate that was
+// read is not opened but posted to that address, the answer goes into the list
+// below the camera, and the scanner keeps looking for the next one. There, NFC
+// tags are read as well where the browser can do it (Chrome on Android).
 (function () {
   var box = document.getElementById('scanner');
   if (!box) return;
@@ -22,6 +27,10 @@
   var starting = false, leaving = false;
   var rejected = {text: '', until: 0};
   var torchOn = false;
+  var actionUrl = box.dataset.actionUrl || '';   // set in a scan mode
+  var handled = {};                              // scan mode: ID -> 'pending' or 'done'
+  var last = {code: '', at: 0};                  // scan mode: the crate still held into the camera
+  var HOLD_SECONDS = 3;
 
   function say(text, kind) {
     status.textContent = text;
@@ -115,6 +124,84 @@
     location.href = target;
   }
 
+  function row(code, name, result, changed) {
+    var item = document.createElement('li'), link = document.createElement('a');
+    var label = document.createElement('span'), outcome = document.createElement('span');
+    link.href = box.dataset.crateUrl.replace('0000', code);
+    link.className = 'code';
+    link.textContent = code;
+    label.className = 'name';
+    label.textContent = name;
+    outcome.className = 'result';
+    outcome.textContent = result;
+    if (!changed) item.className = 'unchanged';
+    item.append(link, label, outcome);
+    var list = document.getElementById('scan-list');
+    list.insertBefore(item, list.firstChild);
+    document.getElementById('scan-count').textContent = list.children.length;
+  }
+
+  // Scan mode: hands the crate to the server, once per visit of the page.
+  async function act(code) {
+    var now = Date.now(), held = code === last.code && now - last.at < HOLD_SECONDS * 1000;
+    last = {code: code, at: now};
+    if (handled[code] === 'pending' || held) return;
+    if (handled[code] === 'done') return say('Crate ' + code + ' ist schon gescannt.');
+    handled[code] = 'pending';
+    say('Crate ' + code + ' …');
+    var body = new URLSearchParams();
+    body.append('code', code);
+    try {
+      var response = await fetch(actionUrl, {method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': box.dataset.csrf}, body: body});
+      var answer = await response.json();
+    } catch (error) {
+      delete handled[code];
+      last.code = '';
+      if (navigator.vibrate) navigator.vibrate([60, 80, 60]);
+      return say('Crate ' + code + ' wurde nicht gespeichert – keine Verbindung, oder nicht mehr angemeldet. Bitte noch einmal scannen.', 'error');
+    }
+    if (!answer.ok) {
+      delete handled[code];
+      if (navigator.vibrate) navigator.vibrate([60, 80, 60]);
+      return say(answer.message, 'error');
+    }
+    handled[code] = 'done';
+    if (navigator.vibrate) navigator.vibrate(60);
+    row(answer.code, answer.name, answer.message, answer.changed);
+    say('Crate ' + answer.code + ' ' + answer.name + ': ' + answer.message, 'ok');
+  }
+
+  // Scan mode: NFC tags carry the same address as the QR code. Reading them needs
+  // a tap on the button, and exists only in Chrome on Android.
+  var nfcButton = document.getElementById('scan-nfc');
+  if (actionUrl && nfcButton && 'NDEFReader' in window) {
+    nfcButton.hidden = false;
+    nfcButton.addEventListener('click', async function () {
+      var reader = new NDEFReader();
+      reader.onreading = function (event) {
+        var decoder = new TextDecoder(), codes = [];
+        event.message.records.forEach(function (record) {
+          if (record.recordType !== 'url' && record.recordType !== 'absolute-url') return;
+          var code = crateCode(decoder.decode(record.data));
+          if (code) codes.push(code);
+        });
+        if (!codes.length) return say('Dieser NFC-Tag gehört zu keiner Crate.', 'error');
+        // a tag is held to the phone on purpose: no waiting as with the camera image
+        last.code = '';
+        act(codes[0]);
+      };
+      reader.onreadingerror = function () { say('Der NFC-Tag lässt sich nicht lesen. Bitte noch einmal ans Telefon halten.', 'error'); };
+      try {
+        await reader.scan();
+        nfcButton.disabled = true;
+        nfcButton.textContent = 'NFC-Tags werden mitgelesen';
+      } catch (error) {
+        say(error && error.name === 'NotAllowedError' ? 'Der Browser darf NFC nicht benutzen. Bitte die Berechtigung für diese Seite erlauben.'
+          : 'NFC ist nicht verfügbar. Ist es in den Einstellungen eingeschaltet?', 'error');
+      }
+    });
+  }
+
   function look() {
     clearTimeout(timer);
     timer = setTimeout(async function () {
@@ -127,7 +214,12 @@
       if (!stream || leaving) return;
       for (var i = 0; i < texts.length; i++) {
         var code = crateCode(texts[i]);
-        if (code) return open(texts[i], code);
+        if (code && !actionUrl) return open(texts[i], code);
+        if (code) {
+          rejected.text = '';
+          act(code);
+          return look();
+        }
       }
       if (texts.length && (texts[0] !== rejected.text || Date.now() > rejected.until)) {
         var shown = texts[0].length > 80 ? texts[0].slice(0, 80) + '…' : texts[0];

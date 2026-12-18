@@ -328,6 +328,13 @@ a.shot:hover { border-color: var(--cl-primary); }
 .scan-status.error { color: #ff5a4d; }
 .scan-status.ok { color: #77b300; }
 .scan-actions { max-width: 30rem; margin: 0 auto; justify-content: center; }
+/* Scan modes: what has been scanned since the page was opened, newest first */
+.scan-log { max-width: 30rem; margin: 1.25rem auto 0; }
+.scan-log ul { list-style: none; margin: 0; padding: 0; }
+.scan-log li { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.35rem 0; border-bottom: 1px solid var(--cl-field-border); }
+.scan-log li .name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.scan-log li .result { flex: none; color: #77b300; }
+.scan-log li.unchanged .result { color: var(--cl-muted); }
 
 .label-preview { width: 14rem; max-width: 100%; height: auto; background: #fff; border-radius: 2px; }
 
