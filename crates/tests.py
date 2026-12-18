@@ -675,12 +675,56 @@ class CrateTests(TestCase):
         self.assertEqual(self.listed(q='bob'), [self.crate, self.other_crate])
         self.assertEqual(self.listed(q='bob')[0].item_count, 1)
 
+    def test_tag_filter_is_remembered_with_the_account_until_reset(self):
+        url = reverse('crates:list')
+        self.tag(self.crate, 'eva:40c3 transport:1')
+        self.tag(self.other_crate, 'eva:40c3')
+        # nothing remembered: the plain list, and no button to reset
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'tag-reset')
+        # filtering is remembered – tags that do not exist are not
+        self.assertEqual(self.listed(tag=['eva:40c3', 'Transport:1', 'gibts:nicht']), [])
+        self.assertEqual(self.listed(tag=['eva:40c3', 'transport:1']), [self.crate])
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.preferences['list-tags'], ['eva:40c3', 'transport:1'])
+        # … and opening the list again leads back to it, in any browser, keeping the rest of the address
+        self.assertRedirects(self.client.get(url), f'{url}?tag=eva%3A40c3&tag=transport%3A1')
+        self.assertRedirects(self.client.get(url, {'page': '1'}), f'{url}?page=1&tag=eva%3A40c3&tag=transport%3A1')
+        self.client.logout()
+        self.client.force_login(self.member)
+        self.assertEqual(list(self.client.get(url, follow=True).context['object_list']), [self.crate])
+        # another member has a filter of their own
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.force_login(self.member)
+        # a list narrowed to certain crates shows exactly those
+        response = self.client.get(url, {'c': [self.other_crate.code]})
+        self.assertEqual(list(response.context['object_list']), [self.other_crate])
+        # taking a tag out in the form (which always sends q) is remembered as well
+        self.assertEqual(self.listed(q='', tag='eva:40c3'), [self.crate, self.other_crate])
+        self.assertRedirects(self.client.get(url), f'{url}?tag=eva%3A40c3')
+        # the button resets: it keeps the search and forgets the tags
+        response = self.client.get(url, {'q': 'kabel', 'tag': 'eva:40c3'})
+        self.assertContains(response, 'class="icon-btn tag-reset" href="?q=kabel&amp;tag="')
+        self.assertContains(response, 'aria-label="Tag-Filter zurücksetzen"')
+        self.assertEqual(self.listed(q='kabel', tag=''), [self.crate])
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.preferences['list-tags'], [])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        # a remembered tag that has been deleted since is dropped
+        self.listed(tag='transport:1')
+        Tag.find('transport:1').delete()
+        self.assertEqual(self.client.get(url).status_code, 200)
+
     def test_paging_keeps_the_filters(self):
         with mock.patch('crates.views.CrateListView.paginate_by', 1):
             self.tag(self.crate, 'eva:40c3')
             self.tag(self.other_crate, 'eva:40c3')
             response = self.client.get(reverse('crates:list'), {'tag': 'eva:40c3', 'q': 'e'})
             self.assertContains(response, 'href="?tag=eva%3A40c3&amp;q=e&amp;page=2"')
+            # the tag filter is remembered until it is reset
+            self.client.get(reverse('crates:list'), {'tag': ''})
             response = self.client.get(reverse('crates:list'))
             self.assertContains(response, 'href="?page=2"')
             # pager above and below the list; on the first page nothing leads back
@@ -732,7 +776,7 @@ class CrateTests(TestCase):
         # the responsible members stay, unlike when saving through the form without a selection
         self.assertEqual(list(self.other_crate.responsible.all()), [self.other])
         # the bar offers the tags for selection
-        self.assertContains(self.client.get(reverse('crates:list')), 'id="bulk-tags"')
+        self.assertContains(self.client.get(reverse('crates:list'), {'tag': ''}), 'id="bulk-tags"')
 
         response = self.bulk([self.other_crate], 'transport:1', action='remove')
         self.assertContains(response, 'transport:1 von 1 Crate entfernt.')

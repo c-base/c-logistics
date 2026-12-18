@@ -102,6 +102,7 @@ a.tag:hover { border-color: var(--cl-accent); text-decoration: none; }
 .tag-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .tag-filter .member-add { flex: 0 1 16rem; margin-top: 0; }
 .tag-filter .member-add input { padding-top: 4px; padding-bottom: 4px; }
+.tag-filter .tag-reset { order: 1; width: 34px; height: 34px; }
 #id_tags label, .tag-picker label { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.1rem 0.55rem; border: 1px solid var(--cl-accent-dim); border-radius: 0.25rem; color: var(--cl-accent); font-weight: 400; cursor: pointer; }
 #id_tags label:has(input:checked), .tag-picker label:has(input:checked) { border-color: var(--cl-accent); background: var(--cl-accent-soft); color: var(--cl-bright); }
 /* Managing tags */

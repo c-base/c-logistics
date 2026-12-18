@@ -218,8 +218,34 @@ def filtered_crates(request):
 
 
 class CrateListView(LoginRequiredMixin, generic.ListView):
+    """The list of crates, with search and filters in the address.
+
+    The tag filter is kept with the account (preference "list-tags"): opening the
+    list without one leads to the tags filtered by last, until they are taken
+    out again or reset (?tag=).
+    """
+
     model = Crate
     paginate_by = 50
+    TAGS_KEY = 'list-tags'
+
+    def get(self, request, *args, **kwargs):
+        member = request.user
+        remembered = member.preferences.get(self.TAGS_KEY) or []
+        # The search form always sends q, so with q or tag in the address the filter was chosen just now.
+        if 'tag' in request.GET or 'q' in request.GET:
+            chosen = [name for name in selected_tags(request) if Tag.find(name)]
+            if chosen != remembered:
+                member.preferences = {**member.preferences, self.TAGS_KEY: chosen}
+                member.save(update_fields=['preferences'])
+        # A list narrowed to certain crates (?c=…) shows exactly those.
+        elif remembered and not request.GET.getlist('c'):
+            existing = [name for name in remembered if Tag.find(name)]
+            if existing:
+                params = request.GET.copy()
+                params.setlist('tag', existing)
+                return redirect(f'{request.path}?{params.urlencode()}')
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         return filtered_crates(self.request)
@@ -245,6 +271,9 @@ class CrateListView(LoginRequiredMixin, generic.ListView):
         params = self.request.GET.copy()
         params.pop('page', None)
         context['filter_query'] = params.urlencode()
+        # the same without the tags, and saying so: ?tag= forgets the remembered ones
+        params.setlist('tag', [''])
+        context['tag_reset_query'] = params.urlencode()
         # jump targets of the pager: two pages either side of the current one;
         # the outer ones are flagged, the phone leaves them out
         page = context['page_obj']

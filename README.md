@@ -94,7 +94,11 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
 - Die Liste filtert nach Tags: Unter der Suche lassen sich Tags auf dieselbe
   Art hinzufügen wie im Formular; jedes gewählte gilt sofort. Mehrere Tags
   schränken weiter ein (die Crate muss alle tragen). Per Adresse:
-  `/?tag=eva:40c3&tag=transport:1`. Die gefilterte Liste zeigt die Anzahl;
+  `/?tag=eva:40c3&tag=transport:1`. Der Tag-Filter wird im Konto gemerkt:
+  Wer die Liste ohne Filter öffnet, landet wieder bei den zuletzt gewählten
+  Tags, auf jedem Gerät. Das Symbol neben dem Filterfeld (durchgestrichener
+  Trichter) setzt ihn zurück. Suche, „nur meine“ und „needs attention“ werden
+  nicht gemerkt. Die gefilterte Liste zeigt die Anzahl;
   zusammen mit „alle auswählen“ und der Druckleiste werden daraus Labels und
   Karten für genau diese Crates. Die Suche findet Tags ebenfalls.
 - Mehrere Crates auf einmal taggen: in der Liste anhaken, unten in der Leiste

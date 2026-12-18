@@ -37,6 +37,8 @@
       {% for tag in tags %}<div><label><input type="checkbox" name="tag" value="{{ tag }}"{% if tag|stringformat:"s" in selected_tags %} checked{% endif %}> {{ tag }}</label></div>
       {% endfor %}
     </div>
+    {# The tag filter is remembered (see CrateListView); this takes it out and forgets it. #}
+    {% if selected_tags %}<a class="icon-btn tag-reset" href="?{{ tag_reset_query }}" title="Tag-Filter zurücksetzen" aria-label="Tag-Filter zurücksetzen">{% include "crates/icons/filter-off.svg" %}</a>{% endif %}
   </div>
   {% endif %}
 </form>
@@ -46,7 +48,7 @@
   <a href="{% url 'crates:packlist' %}{% if filter_query %}?{{ filter_query }}{% endif %}">Packliste</a>
   <a href="{% url 'crates:packlist' %}?{% if filter_query %}{{ filter_query }}&amp;{% endif %}format=csv">CSV</a>
   <a href="{% url 'crates:packlist' %}?{% if filter_query %}{{ filter_query }}&amp;{% endif %}format=md">Markdown</a>
-  {% if selected_tags or picked %}<a href="{% url 'crates:list' %}">{% if picked %}alle Crates zeigen{% else %}Filter aufheben{% endif %}</a>{% endif %}
+  {% if picked %}<a href="{% url 'crates:list' %}">alle Crates zeigen</a>{% endif %}
 </p>
 {% endif %}
 {% if show_pager %}{% include "crates/_pagination.html" %}{% endif %}
