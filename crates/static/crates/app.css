@@ -405,8 +405,11 @@ a.shot:hover { border-color: var(--cl-primary); }
 }
 
 /* Paging to the previous/next crate above the detail view */
-.crate-nav { display: flex; justify-content: space-between; margin-bottom: .5rem; }
-.crate-nav a { color: var(--cl-muted); text-decoration: none; padding: .25rem 0; }
+/* The neighbours are small and pale, so that their IDs are not taken for the ID of this crate (which leads the title). */
+.crate-nav { display: flex; justify-content: space-between; margin-bottom: .5rem; font-size: 0.8rem; }
+.crate-nav a { color: var(--cl-muted); text-decoration: none; padding: .25rem 0; opacity: 0.75; }
+.crate-nav a .code { color: inherit; }
+.crate-nav a:hover, .crate-nav a:focus { opacity: 1; }
 .crate-nav a:hover, .crate-nav a:focus { color: var(--cl-accent); }
 /* Glow at the screen edge while swiping to the neighbouring crate or page; the script sets the opacity.
    Red where there is nothing further to go to. */

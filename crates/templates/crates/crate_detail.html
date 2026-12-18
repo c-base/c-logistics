@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}{{ crate.name }}{% endblock %}
+{% block title %}{{ crate.code }} {{ crate.name }}{% endblock %}
 {% block content %}
 {% if previous_crate or next_crate %}
 <nav class="crate-nav" id="crate-nav" aria-label="Benachbarte Crates">
@@ -11,7 +11,7 @@
 <script>initSwipePaging(document.getElementById('crate-nav'));</script>
 {% endif %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-  <h1 class="flex-grow-1 m-0">{{ crate.name }}</h1>
+  <h1 class="flex-grow-1 m-0"><span class="code">{{ crate.code }}</span> {{ crate.name }}</h1>
   {% if crate.needs_attention %}<span class="attention">Needs attention</span>{% endif %}
   <div class="page-actions">
     {% if crate.code != '0000' %}<a class="btn btn-secondary" href="{% url 'crates:move' crate.code %}" data-hotkey="m" title="Inhalt umziehen (Taste M)">Inhalt umziehen</a>{% endif %}
