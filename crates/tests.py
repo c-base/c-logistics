@@ -648,15 +648,12 @@ class CrateTests(TestCase):
         self.assertEqual(self.listed(tag='eva:40c3'), [self.crate, self.other_crate])
         self.assertEqual(self.listed(tag='Transport:2'), [self.other_crate])
         self.assertEqual(self.listed(tag=['eva:40c3', 'transport:1']), [self.crate])
-        # also two tags of the same scope: the crate then has to carry both
+        # two tags of the same scope: no crate carries both
         self.assertEqual(self.listed(tag=['transport:1', 'transport:2']), [])
-        self.bulk([self.crate], 'transport:2')
-        self.assertEqual(self.listed(tag=['transport:1', 'transport:2']), [self.crate])
         response = self.client.get(reverse('crates:list'), {'tag': ['', 'transport:2', 'Transport:2', 'eva:40c3']})
         self.assertEqual(response.context['selected_tags'], ['transport:2', 'eva:40c3'])
         self.assertContains(response, '<input type="checkbox" name="tag" value="transport:2" checked>')
         self.assertContains(response, '<input type="checkbox" name="tag" value="transport:1">')
-        self.crate.tags.remove(Tag.find('transport:2'))
         self.assertEqual(self.listed(tag='transport:9'), [])
         self.assertEqual(self.listed(tag='unsinn'), [])
         self.assertEqual(self.listed(tag=''), list(Crate.objects.all()))
@@ -744,6 +741,49 @@ class CrateTests(TestCase):
         self.bulk([self.crate], 'transport:1', action='remove')
         # the tag itself stays in the selection
         self.assertTrue(Tag.objects.filter(scope='transport', value='1').exists())
+
+    def test_a_crate_carries_one_tag_per_scope(self):
+        self.make_tags('transport:1 transport:2 transport:3 eva:40c3')
+        # the form does not take two of one scope and keeps what was there
+        self.tag(self.crate, 'transport:1 eva:40c3')
+        response = self.tag(self.crate, 'transport:1 transport:2 eva:40c3')
+        self.assertContains(response, 'Pro Bereich geht nur ein Tag. Bitte entscheiden: transport:1, transport:2.')
+        self.assertEqual(self.tags_of(self.crate), ['eva:40c3', 'transport:1'])
+        # its picker replaces instead
+        form = self.client.get(reverse('crates:update', args=[self.crate.code]))
+        self.assertContains(form, 'exclusive: true')
+        self.assertContains(form, 'Pro Bereich ein Tag')
+        self.assertNotContains(self.client.get(reverse('crates:list')), 'exclusive: true')
+
+        # setting a tag in the list replaces the one of the same scope, on every crate, and leaves other scopes alone
+        self.tag(self.other_crate, 'transport:3')
+        response = self.bulk([self.crate, self.other_crate], 'transport:2')
+        self.assertContains(response, 'transport:2 an 2 Crates gesetzt. Ersetzt: transport:1, transport:3.')
+        self.assertEqual(self.tags_of(self.crate), ['eva:40c3', 'transport:2'])
+        self.assertEqual(self.tags_of(self.other_crate), ['transport:2'])
+        # nothing to replace, nothing said about it
+        self.assertNotContains(self.bulk([self.crate], 'transport:2'), 'Ersetzt')
+        # two of one scope at once are refused
+        response = self.bulk([self.crate], 'transport:1 transport:3')
+        self.assertContains(response, 'Pro Bereich geht nur ein Tag: transport:1, transport:3.')
+        self.assertEqual(self.tags_of(self.crate), ['eva:40c3', 'transport:2'])
+
+        # templates follow the same rule
+        self.make_manager()
+        data = {'label': 'Fuhre', 'name': 'leer', 'crate_type': box().pk,
+                'tags': [tag.pk for tag in self.make_tags('transport:1 transport:2')]}
+        self.assertContains(self.client.post(reverse('crates:template-create'), data), 'Pro Bereich geht nur ein Tag.')
+        self.assertFalse(CrateTemplate.objects.filter(label='Fuhre').exists())
+
+    def test_scan_mode_replaces_another_tag_of_the_scope(self):
+        self.tag(self.crate, 'status:defekt eva:40c3')
+        answer = self.client.post(reverse('crates:scan') + '?mode=verladen', {'code': self.crate.code}).json()
+        self.assertEqual((answer['changed'], answer['message']), (True, 'verladen'))
+        self.assertEqual(self.tags_of(self.crate), ['eva:40c3', 'status:verladen'])
+        self.assertEqual(
+            revisions_of(self.crate)[0].comment,
+            'Scan „Verladen“ – Tags gesetzt: status:verladen; Tags entfernt: status:defekt',
+        )
 
     def test_bulk_tagging_needs_crates_and_a_known_tag(self):
         self.make_tags('eva:40c3')

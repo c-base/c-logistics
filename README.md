@@ -81,8 +81,12 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   für eine Veranstaltung oder `transport:1`, `transport:2` für die Fuhren
   dorthin. Tags sind eine feste Auswahl: Im Formular der Crate stehen die
   gewählten als Haken da, weitere kommen über ein Feld dazu, das die übrigen
-  zum Anklicken aufklappt und beim Tippen eingrenzt. Eine Crate kann mehrere
-  Tags desselben Bereichs haben.
+  zum Anklicken aufklappt und beim Tippen eingrenzt. Pro Bereich trägt eine
+  Crate höchstens ein Tag: Wer `transport:2` setzt – im Formular, in der Liste
+  für mehrere Crates oder über einen Scan-Modus –, ersetzt damit `transport:1`.
+  Crates, die von früher mehrere Tags eines Bereichs tragen, behalten sie, bis
+  sie das nächste Mal bearbeitet werden; das Formular verlangt dann eine
+  Entscheidung.
 - Die Auswahl pflegen Manager unter „verwalten“ → „tags“ in der Navigation (`/tags/`):
   anlegen (auch mehrere auf einmal), umbenennen, löschen. Beim Umbenennen
   behalten die Crates das Tag, beim Löschen verlieren sie es. Im Admin geht

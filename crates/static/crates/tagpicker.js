@@ -2,7 +2,10 @@
 // shows the chosen ones. More are added through a field that opens the remaining ones
 // for clicking and narrows them down while typing. Without the script all of them are simply shown as checkboxes.
 //
-//   initTagPicker(element, { placeholder: '…', onChange: function () {} })
+//   initTagPicker(element, { placeholder: '…', exclusive: true, onChange: function () {} })
+//
+// exclusive: a crate carries one tag per scope (the part before the colon), so
+// picking a tag takes away the chosen one of the same scope.
 function initTagPicker(list, options) {
   if (!list || !list.children.length) return;
   options = options || {};
@@ -71,7 +74,11 @@ function initTagPicker(list, options) {
     sync();
     if (options.onChange) options.onChange();
   }
+  function scope(tag) { return tag.name.split(':')[0]; }
   function pick(tag) {
+    if (options.exclusive) {
+      rows.forEach(function (other) { if (other !== tag && scope(other) === scope(tag)) other.box.checked = false; });
+    }
     tag.box.checked = true;
     input.value = '';
     close();

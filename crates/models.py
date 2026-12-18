@@ -40,6 +40,8 @@ class Tag(models.Model):
     """A tag with a scope, written scope:value – e.g. eva:40c3 or transport:1.
 
     The scope says what it is about (event, transport …), the value which one.
+    A crate carries at most one tag per scope: setting transport:2 takes
+    transport:1 away (see Crate.add_tags).
     Tags are a fixed selection: managers create them under "Tags verwalten"
     (or in the admin); on the crates they are only selected.
     """
@@ -78,6 +80,15 @@ class Tag(models.Model):
             if tag not in tags:
                 tags.append(tag)
         return tags
+
+    @staticmethod
+    def clashing(tags):
+        """Those of the tags that share their scope with another one of them, in the given order."""
+        tags = list(tags)
+        counts = {}
+        for tag in tags:
+            counts[tag.scope] = counts.get(tag.scope, 0) + 1
+        return [tag for tag in tags if counts[tag.scope] > 1]
 
     @classmethod
     def find(cls, text):
@@ -215,6 +226,22 @@ class Crate(models.Model):
                 self.code = ''
                 if attempt == 4:
                     raise
+
+    def add_tags(self, *tags):
+        """Sets the tags and takes away what the crate carried in their scopes before.
+
+        Returns (added, removed): the tags the crate did not have yet, and the ones
+        that had to go. The tags themselves must not share a scope.
+        """
+        if Tag.clashing(tags):
+            raise ValueError('Pro Bereich geht nur ein Tag.')
+        present = list(self.tags.all())
+        scopes = {tag.scope for tag in tags}
+        removed = [tag for tag in present if tag.scope in scopes and tag not in tags]
+        added = [tag for tag in tags if tag not in present]
+        self.tags.remove(*removed)
+        self.tags.add(*added)
+        return added, removed
 
     def get_absolute_url(self):
         return reverse('crates:detail', kwargs={'code': self.code})

@@ -92,7 +92,7 @@ class CrateForm(BootstrapFormMixin, forms.ModelForm):
         CrateType.custom()
 
         tags = self.fields['tags']
-        tags.help_text = (
+        tags.help_text = 'Pro Bereich ein Tag: Ein neues ersetzt das bisherige desselben Bereichs. ' + (
             'Neue Tags legst du unter „Tags verwalten“ an.' if user is not None and user.is_manager
             else 'Fehlt ein Tag? Manager können neue anlegen.'
         )
@@ -116,6 +116,16 @@ class CrateForm(BootstrapFormMixin, forms.ModelForm):
         if self.instance.pk:
             return set(self.instance.responsible.values_list('pk', flat=True))
         return {getattr(member, 'pk', member) for member in self.initial.get('responsible', [])}
+
+    def clean_tags(self):
+        """At most one tag per scope; the picker in the form replaces, this catches the rest."""
+        tags = self.cleaned_data['tags']
+        clashing = Tag.clashing(tags)
+        if clashing:
+            raise forms.ValidationError(
+                f'Pro Bereich geht nur ein Tag. Bitte entscheiden: {", ".join(str(tag) for tag in clashing)}.'
+            )
+        return tags
 
     def clean_responsible(self):
         """"unbecannt" applies exactly when no member is responsible."""

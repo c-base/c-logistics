@@ -140,9 +140,12 @@ class ScanView(LoginRequiredMixin, generic.TemplateView):
         if crate is None:
             return JsonResponse({'ok': False, 'message': f'Die Crate {code} gibt es nicht.'}, status=404)
         present = set(crate.tags.all())
-        add = [Tag.objects.get_or_create(scope=scope, value=value)[0] for scope, value in map(Tag.parse, self.mode['add'])]
-        add = [tag for tag in add if tag not in present]
-        remove = [tag for tag in map(Tag.find, self.mode['remove']) if tag in present]
+        wanted = [Tag.objects.get_or_create(scope=scope, value=value)[0] for scope, value in map(Tag.parse, self.mode['add'])]
+        add = [tag for tag in wanted if tag not in present]
+        # a tag that is set replaces what the crate carries in its scope
+        scopes = {tag.scope for tag in wanted}
+        remove = [tag for tag in present if tag not in wanted and tag.scope in scopes]
+        remove += [tag for tag in map(Tag.find, self.mode['remove']) if tag in present and tag not in remove]
         if add or remove:
             changes = []
             if add:
@@ -425,18 +428,26 @@ class BulkTagView(LoginRequiredMixin, generic.View):
             unknown = ', '.join(name for name, tag in zip(names, tags) if tag is None)
             messages.error(request, f'Dieses Tag gibt es nicht: {unknown}.')
             return redirect(target)
+        tags = list(dict.fromkeys(tags))
         shown = ', '.join(str(tag) for tag in tags)
         count = f'{len(crates)} Crate{"s" if len(crates) != 1 else ""}'
+        adding = request.POST.get('action') != 'remove'
+        if adding and Tag.clashing(tags):
+            messages.error(request, f'Pro Bereich geht nur ein Tag: {shown}.')
+            return redirect(target)
         if request.POST.get('action') == 'remove':
             with recording(request.user, f'Tags entfernt: {shown}', *crates):
                 for crate in crates:
                     crate.tags.remove(*tags)
             messages.success(request, f'{shown} von {count} entfernt.')
         else:
+            # one tag per scope: what a crate carried in these scopes goes
+            replaced = []
             with recording(request.user, f'Tags gesetzt: {shown}', *crates):
                 for crate in crates:
-                    crate.tags.add(*tags)
-            messages.success(request, f'{shown} an {count} gesetzt.')
+                    replaced += [tag for tag in crate.add_tags(*tags)[1] if tag not in replaced]
+            gone = f' Ersetzt: {", ".join(sorted(str(tag) for tag in replaced))}.' if replaced else ''
+            messages.success(request, f'{shown} an {count} gesetzt.{gone}')
         return redirect(target)
 
 

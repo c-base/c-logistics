@@ -24,7 +24,7 @@
 </form>
 <script src="{% static 'crates/tagpicker.js' %}"></script>
 <script>
-  initTagPicker(document.getElementById('id_tags'), { placeholder: 'Tag hinzufügen: tippen oder auswählen …' });
+  initTagPicker(document.getElementById('id_tags'), { placeholder: 'Tag hinzufügen: tippen oder auswählen …', exclusive: true });
 </script>
 <script>
   // The note for "Needs attention" only exists while the checkbox is set.
