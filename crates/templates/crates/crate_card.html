@@ -30,7 +30,7 @@
   {% for card in sheet %}{% with crate=card.crate photos=card.photos %}
   <article class="card{% if not photos %} no-photos{% endif %}{% if card.short %} short{% endif %}">
     <section class="col fit">
-      <img class="label" src="{% url 'crates:label' crate.code %}" alt="QR-Code, c-base cargo crate {{ crate.code }}">
+      <img class="label" src="{% url 'crates:label' crate.code %}?nfc=0" alt="QR-Code, c-base cargo crate {{ crate.code }}">
       <h1>{{ crate.name }}</h1>
       <dl>
         <dt>Verantwortlich</dt><dd>{{ crate.responsible.all|join:", "|default:"–" }}</dd>

@@ -908,6 +908,15 @@ class CrateTests(TestCase):
         self.assertGreater(ink(with_logo, lower_left(with_logo)), 0)
         with override_settings(LABEL_NFC_LOGO=False):
             self.assertEqual(render_label(url, '10F0').tobytes(), without.tobytes())
+        # The print cards carry no tag: they ask for the label without the logo.
+        self.client.force_login(get_user_model().objects.create_user('nfc-tester'))
+        crate = Crate.objects.create(name='Ohne Tag')
+        label_url = reverse('crates:label', args=[crate.code])
+        plain = Image.open(io.BytesIO(self.client.get(label_url, {'nfc': '0'}).content))
+        expected = render_label(f'http://testserver/{crate.code}', crate.code, nfc=False)
+        self.assertEqual(plain.convert('1').tobytes(), expected.convert('1').tobytes())
+        self.assertNotEqual(self.client.get(label_url).content, self.client.get(label_url, {'nfc': '0'}).content)
+        self.assertContains(self.client.get(reverse('crates:card', args=[crate.code])), f'{label_url}?nfc=0"')
         # … and the logo is as wide as the QR code.
         logo = nfc_logo(200)
         self.assertEqual(logo.width, 200)

@@ -313,7 +313,9 @@ class CrateLabelView(LoginRequiredMixin, CrateLookupMixin, generic.View):
             pages = [(url, crate.code)] * copies_from(request)
             response = HttpResponse(labels_pdf(pages, font=font), content_type='application/pdf')
         else:
-            response = HttpResponse(label_png(url, crate.code, font=font), content_type='image/png')
+            # ?nfc=0 leaves out the NFC logo: the print cards carry no tag.
+            nfc = False if request.GET.get('nfc') == '0' else None
+            response = HttpResponse(label_png(url, crate.code, font=font, nfc=nfc), content_type='image/png')
         disposition = 'attachment' if request.GET.get('download') else 'inline'
         response['Content-Disposition'] = f'{disposition}; filename="crate-{crate.code}.{kwargs["extension"]}"'
         return response

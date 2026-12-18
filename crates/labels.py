@@ -201,9 +201,9 @@ def render_label(url, code, tape_px=None, font=None, nfc=None):
     return image
 
 
-def label_png(url, code, font=None):
+def label_png(url, code, font=None, nfc=None):
     buffer = io.BytesIO()
-    render_label(url, code, font=font).save(buffer, format='PNG', dpi=(LABEL_DPI, LABEL_DPI))
+    render_label(url, code, font=font, nfc=nfc).save(buffer, format='PNG', dpi=(LABEL_DPI, LABEL_DPI))
     return buffer.getvalue()
 
 
