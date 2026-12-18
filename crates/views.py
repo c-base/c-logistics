@@ -75,11 +75,15 @@ def label_hosts(request):
     return ' '.join(sorted(hosts))
 
 
-# Scan modes: scanning one crate after the other, and each gets the same change
+# Scan modes: scanning one crate after the other, and each gets the same treatment
 # instead of being opened. A new mode is one more entry; its key is the ?mode= of
-# the address.
-#   add / remove   tags every scanned crate gets or loses (tags to add are created if missing)
-#   done / already what the scanner says after a scan that changed something / changed nothing
+# the address. What a mode does:
+#   add / remove   tags every scanned crate gets or loses (tags to add are created if missing),
+#                  with done / already as what the scanner says after a scan that changed
+#                  something / changed nothing
+#   choose_tags    the tags and whether they are set or removed are chosen on the page
+#                  (?tag=transport:1&action=add), from the fixed selection
+#   select         nothing changes; the scanned crates are collected for the list
 SCAN_MODES = {
     'verladen': {
         'title': 'Verladen',
@@ -96,6 +100,16 @@ SCAN_MODES = {
         'remove': ['status:verladen'],
         'done': 'entladen',
         'already': 'war nicht verladen',
+    },
+    'tagging': {
+        'title': 'Tagging',
+        'description': 'Jede gescannte Crate bekommt die gewählten Tags gesetzt oder entfernt.',
+        'choose_tags': True,
+    },
+    'auswaehlen': {
+        'title': 'Auswählen',
+        'description': 'Die gescannten Crates werden gesammelt und lassen sich in die Liste übernehmen, etwa um Labels oder Karten zu drucken. Geändert wird nichts.',
+        'select': True,
     },
 }
 
@@ -119,6 +133,14 @@ class ScanView(LoginRequiredMixin, generic.TemplateView):
         if self.mode_key and self.mode_key not in SCAN_MODES:
             raise Http404('Diesen Scan-Modus gibt es nicht.')
         self.mode = SCAN_MODES.get(self.mode_key)
+        # Tagging: what is chosen in the address. Without tags there is nothing to scan for yet.
+        self.chosen, self.removing, self.problem = [], request.GET.get('action') == 'remove', ''
+        if self.mode and self.mode.get('choose_tags'):
+            self.chosen = [tag for tag in map(Tag.find, selected_tags(request)) if tag]
+            if not self.chosen:
+                self.problem = 'Erst die Tags wählen, dann startet die Kamera.'
+            elif not self.removing and Tag.clashing(self.chosen):
+                self.problem = 'Pro Bereich geht nur ein Tag. Bitte eines davon herausnehmen.'
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -127,11 +149,55 @@ class ScanView(LoginRequiredMixin, generic.TemplateView):
         context['mode'] = self.mode
         context['mode_key'] = self.mode_key
         context['modes'] = [{'key': key, **mode} for key, mode in SCAN_MODES.items()]
+        if self.mode:
+            context['problem'] = self.problem
+            # where scan.js posts what it read: this page, with everything chosen on it
+            context['action_url'] = self.request.get_full_path()
+            if self.mode.get('choose_tags'):
+                context['tags'] = Tag.objects.all()
+                context['chosen_tags'] = [str(tag) for tag in self.chosen]
+                context['removing'] = self.removing
         return context
+
+    def change(self, crate):
+        """Does to the crate what the mode says; returns whether it changed and the word for the scanner."""
+        mode = self.mode
+        if mode.get('select'):
+            return True, 'ausgewählt'
+        present = set(crate.tags.all())
+        if mode.get('choose_tags'):
+            wanted = [] if self.removing else self.chosen
+            unwanted = self.chosen if self.removing else []
+        else:
+            wanted = [Tag.objects.get_or_create(scope=scope, value=value)[0] for scope, value in map(Tag.parse, mode['add'])]
+            unwanted = [tag for tag in map(Tag.find, mode['remove']) if tag]
+        add = [tag for tag in wanted if tag not in present]
+        # a tag that is set replaces what the crate carries in its scope
+        scopes = {tag.scope for tag in wanted}
+        remove = [tag for tag in present if tag not in wanted and tag.scope in scopes]
+        remove += [tag for tag in unwanted if tag in present and tag not in remove]
+        changes = []
+        if add:
+            changes.append('Tags gesetzt: ' + ', '.join(str(tag) for tag in add))
+        if remove:
+            changes.append('Tags entfernt: ' + ', '.join(sorted(str(tag) for tag in remove)))
+        if changes:
+            with recording(self.request.user, f'Scan „{mode["title"]}“ – {"; ".join(changes)}', crate):
+                crate.tags.add(*add)
+                crate.tags.remove(*remove)
+        if mode.get('choose_tags'):
+            shown = ', '.join(str(tag) for tag in self.chosen)
+            done = f'{shown} entfernt' if self.removing else f'{shown} gesetzt'
+            already = f'hatte {shown} nicht' if self.removing else f'hatte {shown} schon'
+        else:
+            done, already = mode['done'], mode['already']
+        return bool(changes), done if changes else already
 
     def post(self, request, *args, **kwargs):
         if self.mode is None:
             return JsonResponse({'ok': False, 'message': 'Es ist kein Scan-Modus gewählt.'}, status=400)
+        if self.problem:
+            return JsonResponse({'ok': False, 'message': self.problem}, status=400)
         code = request.POST.get('code', '')
         if not re.fullmatch(r'[0-9A-Fa-f]{1,4}', code):
             return JsonResponse({'ok': False, 'message': 'Das ist keine ID einer Crate.'}, status=400)
@@ -139,27 +205,8 @@ class ScanView(LoginRequiredMixin, generic.TemplateView):
         crate = Crate.objects.filter(code=code).first()
         if crate is None:
             return JsonResponse({'ok': False, 'message': f'Die Crate {code} gibt es nicht.'}, status=404)
-        present = set(crate.tags.all())
-        wanted = [Tag.objects.get_or_create(scope=scope, value=value)[0] for scope, value in map(Tag.parse, self.mode['add'])]
-        add = [tag for tag in wanted if tag not in present]
-        # a tag that is set replaces what the crate carries in its scope
-        scopes = {tag.scope for tag in wanted}
-        remove = [tag for tag in present if tag not in wanted and tag.scope in scopes]
-        remove += [tag for tag in map(Tag.find, self.mode['remove']) if tag in present and tag not in remove]
-        if add or remove:
-            changes = []
-            if add:
-                changes.append('Tags gesetzt: ' + ', '.join(str(tag) for tag in add))
-            if remove:
-                changes.append('Tags entfernt: ' + ', '.join(str(tag) for tag in remove))
-            with recording(request.user, f'Scan „{self.mode["title"]}“ – {"; ".join(changes)}', crate):
-                crate.tags.add(*add)
-                crate.tags.remove(*remove)
-        changed = bool(add or remove)
-        return JsonResponse({
-            'ok': True, 'code': crate.code, 'name': crate.name, 'changed': changed,
-            'message': self.mode['done' if changed else 'already'],
-        })
+        changed, message = self.change(crate)
+        return JsonResponse({'ok': True, 'code': crate.code, 'name': crate.name, 'changed': changed, 'message': message})
 
 
 class CrateLookupMixin:

@@ -12,9 +12,12 @@
 // read is not opened but posted to that address, the answer goes into the list
 // below the camera, and the scanner keeps looking for the next one. There, NFC
 // tags are read as well where the browser can do it (Chrome on Android).
+// "In die Liste übernehmen" opens the list narrowed to the scanned crates.
+// data-keep names a mode that remembers them across a reload (sessionStorage);
+// data-idle is a mode that still lacks a choice: the camera stays off.
 (function () {
   var box = document.getElementById('scanner');
-  if (!box) return;
+  if (!box || box.dataset.idle !== undefined) return;
   var video = document.getElementById('scan-video');
   var status = document.getElementById('scan-status');
   var torchButton = document.getElementById('scan-torch');
@@ -31,6 +34,8 @@
   var handled = {};                              // scan mode: ID -> 'pending' or 'done'
   var last = {code: '', at: 0};                  // scan mode: the crate still held into the camera
   var HOLD_SECONDS = 3;
+  var keepKey = box.dataset.keep || '';          // scan mode that remembers its crates
+  var scanned = [];                              // scan mode: what the list below shows, oldest first
 
   function say(text, kind) {
     status.textContent = text;
@@ -124,7 +129,19 @@
     location.href = target;
   }
 
+  function logged() {
+    var list = document.getElementById('scan-list');
+    document.getElementById('scan-count').textContent = list.children.length;
+    document.getElementById('scan-log-actions').hidden = !scanned.length;
+    document.getElementById('scan-to-list').href = box.dataset.listUrl + '?' +
+      scanned.map(function (entry) { return 'c=' + entry.code; }).join('&');
+    if (keepKey) {
+      try { sessionStorage.setItem(keepKey, JSON.stringify(scanned)); } catch (error) {}
+    }
+  }
+
   function row(code, name, result, changed) {
+    scanned.push({code: code, name: name, result: result, changed: changed});
     var item = document.createElement('li'), link = document.createElement('a');
     var label = document.createElement('span'), outcome = document.createElement('span');
     link.href = box.dataset.crateUrl.replace('0000', code);
@@ -138,7 +155,24 @@
     item.append(link, label, outcome);
     var list = document.getElementById('scan-list');
     list.insertBefore(item, list.firstChild);
-    document.getElementById('scan-count').textContent = list.children.length;
+    logged();
+  }
+
+  // A mode that collects: what was scanned before a reload is there again, until "Auswahl leeren".
+  if (keepKey) {
+    var kept = [];
+    try { kept = JSON.parse(sessionStorage.getItem(keepKey)) || []; } catch (error) {}
+    kept.forEach(function (entry) {
+      handled[entry.code] = 'done';
+      row(entry.code, entry.name, entry.result, entry.changed);
+    });
+    document.getElementById('scan-clear').addEventListener('click', function () {
+      scanned = [];
+      handled = {};
+      last.code = '';
+      document.getElementById('scan-list').textContent = '';
+      logged();
+    });
   }
 
   // Scan mode: hands the crate to the server, once per visit of the page.

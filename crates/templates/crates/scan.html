@@ -3,7 +3,7 @@
 {% block title %}{% if mode %}{{ mode.title }} · Scan-Modus{% else %}QR-Code scannen{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if mode %}{{ mode.title }}{% else %}QR-Code scannen{% endif %}</h1>
-{# What a scan does. "Öffnen" is where every visit starts; the modes change each crate that is scanned. #}
+{# What a scan does. "Öffnen" is where every visit starts; the modes change or collect each crate that is scanned. #}
 <nav class="scan-modes" aria-label="Was ein Scan tut">
   <a class="btn {% if mode %}btn-secondary{% else %}btn-primary{% endif %}" href="{% url 'crates:scan' %}"{% if not mode %} aria-current="page"{% endif %}>Öffnen</a>
   {% for entry in modes %}
@@ -11,12 +11,31 @@
   {% endfor %}
 </nav>
 <p class="scan-status scan-mode-note">{% if mode %}{{ mode.description }}{% else %}Die gescannte Crate wird geöffnet.{% endif %}</p>
-{# 0000 in data-crate-url stands for the ID that was read; data-action-url switches scan.js to the scan mode. See scan.js #}
+{% if mode.choose_tags %}
+{# Tagging: tags and direction are part of the address; every choice reloads the page with it. #}
+<form method="get" class="scan-tagging" id="scan-tagging">
+  <input type="hidden" name="mode" value="{{ mode_key }}">
+  <select class="form-select" name="action" aria-label="Tags setzen oder entfernen">
+    <option value="add"{% if not removing %} selected{% endif %}>Tags setzen</option>
+    <option value="remove"{% if removing %} selected{% endif %}>Tags entfernen</option>
+  </select>
+  {% if tags %}
+  <div class="tag-picker" id="scan-tags">
+    {% for tag in tags %}<div><label><input type="checkbox" name="tag" value="{{ tag }}"{% if tag|stringformat:"s" in chosen_tags %} checked{% endif %}> {{ tag }}</label></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted m-0">Es gibt noch keine Tags.</p>
+  {% endif %}
+  <noscript><button class="btn btn-primary">Übernehmen</button></noscript>
+</form>
+{% endif %}
+{# 0000 in data-crate-url stands for the ID that was read. The other data attributes set up a scan mode; see scan.js #}
 <div class="scanner{% if mode %} acting{% endif %}" id="scanner" data-hosts="{{ label_hosts }}" data-crate-url="{% url 'crates:detail' '0000' %}"
-     data-fallback="{% static 'crates/vendor/jsQR.js' %}"{% if mode %} data-action-url="{% url 'crates:scan' %}?mode={{ mode_key }}" data-csrf="{{ csrf_token }}"{% endif %}>
+     data-fallback="{% static 'crates/vendor/jsQR.js' %}"{% if mode %} data-list-url="{% url 'crates:list' %}"{% if problem %} data-idle{% else %} data-action-url="{{ action_url }}" data-csrf="{{ csrf_token }}"{% endif %}{% if mode.select %} data-keep="scan-{{ mode_key }}"{% endif %}{% endif %}>
   <video id="scan-video" playsinline muted></video>
 </div>
-<p class="scan-status" id="scan-status" role="status">Kamera wird gestartet …</p>
+<p class="scan-status{% if problem and chosen_tags %} error{% endif %}" id="scan-status" role="status">{% if problem %}{{ problem }}{% else %}Kamera wird gestartet …{% endif %}</p>
 <div class="actions scan-actions">
   <button type="button" class="btn btn-secondary" id="scan-torch" hidden>Licht an</button>
   {% if mode %}<button type="button" class="btn btn-secondary" id="scan-nfc" hidden>NFC-Tags mitlesen</button>{% endif %}
@@ -25,8 +44,27 @@
 {% if mode %}
 <div class="scan-log">
   <h2>Gescannt: <span id="scan-count">0</span></h2>
+  {# The scanned crates as a selection in the list, checked and ready for printing labels and cards #}
+  <div class="actions scan-log-actions" id="scan-log-actions" hidden>
+    <a class="btn {% if mode.select %}btn-primary{% else %}btn-secondary{% endif %}" id="scan-to-list" href="{% url 'crates:list' %}">In die Liste übernehmen</a>
+    {% if mode.select %}<button type="button" class="btn btn-secondary" id="scan-clear">Auswahl leeren</button>{% endif %}
+  </div>
   <ul id="scan-list"></ul>
 </div>
+{% endif %}
+{% if mode.choose_tags %}
+<script src="{% static 'crates/tagpicker.js' %}"></script>
+<script>
+  (function () {
+    var form = document.getElementById('scan-tagging');
+    form.elements.action.addEventListener('change', function () { form.submit(); });
+    initTagPicker(document.getElementById('scan-tags'), {
+      placeholder: 'Tag wählen: tippen oder auswählen …',
+      exclusive: form.elements.action.value !== 'remove',
+      onChange: function () { form.submit(); }
+    });
+  })();
+</script>
 {% endif %}
 <script src="{% static 'crates/scan.js' %}"></script>
 {% endblock %}

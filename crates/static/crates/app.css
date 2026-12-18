@@ -331,7 +331,12 @@ a.shot:hover { border-color: var(--cl-primary); }
 .scan-actions { max-width: 30rem; margin: 0 auto; justify-content: center; }
 /* Scan modes: the choice above the camera; in a mode the frame is dashed, because a scan changes the crate */
 .scan-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; max-width: 30rem; margin: 0 auto 0.75rem; }
-.scan-modes .btn { flex: 1 1 0; }
+.scan-modes .btn { flex: 1 1 auto; }
+/* Tagging: which tags, and whether they are set or removed */
+.scan-tagging { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; max-width: 30rem; margin: 0 auto 0.75rem; }
+.scan-tagging .form-select { flex: 1 1 100%; }
+.scan-tagging .member-add { flex: 1 1 12rem; margin-top: 0; }
+.scan-log-actions { margin-bottom: 0.5rem; }
 .scanner.acting::after { border-style: dashed; border-width: 4px; }
 /* … and what has been scanned since the page was opened, newest first */
 .scan-log { max-width: 30rem; margin: 1.25rem auto 0; }

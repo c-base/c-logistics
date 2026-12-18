@@ -399,6 +399,16 @@ und NFC-Tags – öffnen sich in der App.
   seit dem Öffnen der Seite gescannt wurde; der Rahmen ist in einem Modus
   gestrichelt. Ein weiterer Modus ist ein Eintrag in `SCAN_MODES` in
   `crates/views.py` mit den Tags, die er setzt und entfernt.
+- Zwei Modi haben keine festen Tags. „Tagging“ (`/scan/?mode=tagging`): Über
+  der Kamera wählt man Tags aus der festen Auswahl und ob sie gesetzt oder
+  entfernt werden; die Kamera startet erst, wenn ein Tag gewählt ist, und
+  auch hier ersetzt ein gesetztes Tag das bisherige desselben Bereichs.
+  „Auswählen“ (`/scan/?mode=auswaehlen`) ändert nichts, sondern sammelt die
+  gescannten Crates; die Sammlung übersteht ein Neuladen der Seite und bleibt,
+  bis „Auswahl leeren“ gedrückt oder der Tab geschlossen wird.
+- In jedem Modus öffnet „In die Liste übernehmen“ die Liste mit genau den
+  gescannten Crates, alle angehakt – für Labels, Karten, Packliste oder Tags
+  über die Leiste dort.
 - Das Manifest kommt von `/manifest.webmanifest`, die Icons liegen unter
   `crates/static/crates/icons/`.
 - Die Icons zeigen vorerst das Stationslogo aus

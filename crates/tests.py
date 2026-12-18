@@ -376,6 +376,76 @@ class CrateTests(TestCase):
         self.assertEqual([str(tag) for tag in self.crate.tags.all()], ['eva:40c3'])
         self.assertEqual(revisions_of(self.crate)[0].comment, 'Scan „Entladen“ – Tags entfernt: status:verladen')
 
+    def test_scan_mode_tagging_sets_or_removes_the_chosen_tags(self):
+        url = reverse('crates:scan')
+        for name in ('transport:1', 'transport:2', 'eva:40c3'):
+            Tag.objects.create(scope=name.split(':')[0], value=name.split(':')[1])
+        # without tags the camera stays off and nothing is accepted
+        page = self.client.get(url, {'mode': 'tagging'})
+        for text in ('<h1>Tagging</h1>', 'data-idle', 'Erst die Tags wählen', 'name="tag" value="transport:1"',
+                     '<option value="add" selected>', 'exclusive: form.elements.action.value'):
+            self.assertContains(page, text)
+        self.assertNotContains(page, 'data-action-url')
+        refused = self.client.post(f'{url}?mode=tagging', {'code': self.crate.code})
+        self.assertEqual((refused.status_code, refused.json()['message']), (400, 'Erst die Tags wählen, dann startet die Kamera.'))
+        # tags that do not exist are no choice either
+        self.assertContains(self.client.get(url, {'mode': 'tagging', 'tag': 'gibts:nicht'}), 'data-idle')
+
+        # with tags the scanner posts to the address that carries them
+        setting = f'{url}?mode=tagging&action=add&tag=transport%3A2&tag=eva%3A40c3'
+        page = self.client.get(setting)
+        self.assertContains(page, f'data-action-url="{setting.replace("&", "&amp;")}"')
+        self.assertContains(page, 'name="tag" value="transport:2" checked')
+        self.assertNotContains(page, 'data-idle')
+        self.crate.tags.add(Tag.find('transport:1'))
+        answer = self.client.post(setting, {'code': self.crate.code}).json()
+        self.assertEqual((answer['changed'], answer['message']), (True, 'transport:2, eva:40c3 gesetzt'))
+        # one tag per scope: transport:1 made way
+        self.assertEqual([str(tag) for tag in self.crate.tags.all()], ['eva:40c3', 'transport:2'])
+        self.assertEqual(
+            revisions_of(self.crate)[0].comment,
+            'Scan „Tagging“ – Tags gesetzt: transport:2, eva:40c3; Tags entfernt: transport:1',
+        )
+        again = self.client.post(setting, {'code': self.crate.code}).json()
+        self.assertEqual((again['changed'], again['message']), (False, 'hatte transport:2, eva:40c3 schon'))
+
+        removing = f'{url}?mode=tagging&action=remove&tag=transport%3A2&tag=transport%3A1'
+        self.assertContains(self.client.get(removing), '<option value="remove" selected>')
+        answer = self.client.post(removing, {'code': self.crate.code}).json()
+        self.assertEqual((answer['changed'], answer['message']), (True, 'transport:2, transport:1 entfernt'))
+        self.assertEqual([str(tag) for tag in self.crate.tags.all()], ['eva:40c3'])
+        answer = self.client.post(removing, {'code': self.crate.code}).json()
+        self.assertEqual((answer['changed'], answer['message']), (False, 'hatte transport:2, transport:1 nicht'))
+
+        # two tags of one scope cannot both be set
+        clash = f'{url}?mode=tagging&tag=transport%3A1&tag=transport%3A2'
+        self.assertContains(self.client.get(clash), 'Pro Bereich geht nur ein Tag.')
+        self.assertEqual(self.client.post(clash, {'code': self.crate.code}).status_code, 400)
+        self.assertEqual([str(tag) for tag in self.crate.tags.all()], ['eva:40c3'])
+        self.assertEqual(Tag.objects.count(), 3)
+
+    def test_scan_mode_auswaehlen_collects_crates_for_the_list_and_changes_nothing(self):
+        url = reverse('crates:scan') + '?mode=auswaehlen'
+        page = self.client.get(url)
+        for text in ('<h1>Auswählen</h1>', 'data-keep="scan-auswaehlen"', f'data-list-url="{reverse("crates:list")}"',
+                     'id="scan-to-list"', 'id="scan-clear"', f'data-action-url="{url}"'):
+            self.assertContains(page, text)
+        # the other modes offer the way into the list too, but keep nothing
+        other = self.client.get(reverse('crates:scan') + '?mode=verladen')
+        self.assertContains(other, 'id="scan-to-list"')
+        self.assertNotContains(other, 'data-keep')
+        self.assertNotContains(other, 'id="scan-clear"')
+        count = len(revisions_of(self.crate))
+        answer = self.client.post(url, {'code': self.crate.code}).json()
+        self.assertEqual(answer, {'ok': True, 'code': self.crate.code, 'name': 'Kabelkiste', 'changed': True, 'message': 'ausgewählt'})
+        self.assertFalse(self.crate.tags.exists())
+        self.assertEqual(len(revisions_of(self.crate)), count)
+        self.assertEqual(self.client.post(url, {'code': 'FFFE'}).status_code, 404)
+        # what "In die Liste übernehmen" opens: exactly these crates, checked for printing
+        listed = self.client.get(reverse('crates:list'), {'c': [self.crate.code, self.other_crate.code]})
+        self.assertEqual(list(listed.context['object_list']), [self.crate, self.other_crate])
+        self.assertContains(listed, f'name="c" value="{self.crate.code}" checked')
+
     def test_menu_keeps_locations_tags_templates_and_labels_under_verwalten(self):
         pages = {name: reverse(f'crates:{name}') for name in ('locations', 'tags', 'templates', 'extra-labels')}
         menu = self.client.get(reverse('crates:list'))
