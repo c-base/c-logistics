@@ -108,5 +108,5 @@ Priorisiert: oben steht, was den Betrieb blockiert. Erledigtes abhaken oder lös
 - [x] Crates klonen (`/new/?from=<ID>`, nur Manager).
 - [x] Vorlagen für neue Crates (`/templates/`, mitgeliefert: „leer“ mit
       „unbecannt“) und mehrere Crates auf einmal anlegen („Anzahl“).
-- [ ] Vorlagen mit Inhaltspositionen (z. B. „Standard-Kabelkiste“) und
-      „Als Vorlage speichern“ an einer vorhandenen Crate.
+- [x] Vorlagen mit Inhaltspositionen (z. B. „Standard-Kabelkiste“) und
+      „Als Vorlage speichern …“ unter dem Formular „Bearbeiten“ einer Crate.

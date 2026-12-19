@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.db.models import Count
 from reversion.admin import VersionAdmin
 
-from .models import Crate, CrateTemplate, CrateType, Item, Location, Photo, Tag
+from .models import Crate, CrateTemplate, CrateType, Item, Location, Photo, Tag, TemplateItem
 
 
 class ItemInline(admin.TabularInline):
@@ -29,10 +29,16 @@ class CrateAdmin(VersionAdmin):
 admin.site.register(Location)
 
 
+class TemplateItemInline(admin.TabularInline):
+    model = TemplateItem
+    extra = 1
+
+
 @admin.register(CrateTemplate)
 class CrateTemplateAdmin(admin.ModelAdmin):
     list_display = ['label', 'name', 'crate_type', 'location']
     filter_horizontal = ['responsible', 'tags']
+    inlines = [TemplateItemInline]
 
 
 @admin.register(CrateType)

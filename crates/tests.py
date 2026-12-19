@@ -303,6 +303,92 @@ class CrateTests(TestCase):
         self.assertRedirects(self.client.post(delete), reverse('crates:templates'))
         self.assertFalse(CrateTemplate.objects.filter(label='Kabel').exists())
 
+    def test_template_items_are_kept_in_its_form(self):
+        self.make_manager()
+        create = reverse('crates:template-create')
+        self.assertContains(self.client.get(create), 'name="item_name"')
+        data = {'label': 'Kabel', 'name': 'Kabelkiste', 'crate_type': box().pk}
+        # rows without a name are dropped, a missing quantity means one
+        response = self.client.post(create, {
+            **data, 'item_quantity': ['4', '', '1', '1'], 'item_name': ['HDMI-Kabel', ' Kaltgerätekabel ', '', ''],
+            'item_note': ['2 m', '', '', ''],
+        })
+        self.assertRedirects(response, reverse('crates:templates'))
+        template = CrateTemplate.objects.get(label='Kabel')
+        self.assertEqual(
+            [(item.quantity, item.name, item.note) for item in template.items.all()],
+            [(4, 'HDMI-Kabel', '2 m'), (1, 'Kaltgerätekabel', '')],
+        )
+        self.assertContains(self.client.get(reverse('crates:templates')), '4 × HDMI-Kabel')
+        edit = reverse('crates:template-update', args=[template.pk])
+        self.assertContains(self.client.get(edit), 'value="HDMI-Kabel"')
+        # a note without a name or a quantity that is no number is refused, and nothing changes
+        for rows in (
+            {'item_quantity': ['1'], 'item_name': [''], 'item_note': ['wozu?']},
+            {'item_quantity': ['viele'], 'item_name': ['Adapter'], 'item_note': ['']},
+            {'item_quantity': ['-1'], 'item_name': ['Adapter'], 'item_note': ['']},
+        ):
+            response = self.client.post(edit, {**data, **rows})
+            self.assertContains(response, 'Bitte den Inhalt prüfen.')
+            self.assertEqual(template.items.count(), 2)
+        # saving replaces the items by the rows of the form
+        self.client.post(edit, {**data, 'item_quantity': ['2'], 'item_name': ['Adapter'], 'item_note': ['']})
+        self.assertEqual([str(item) for item in template.items.all()], ['2 × Adapter'])
+        self.client.post(edit, data)
+        self.assertEqual(template.items.count(), 0)
+
+    def test_crate_from_a_template_starts_with_its_items(self):
+        self.make_manager()
+        template = CrateTemplate.objects.create(label='Kabel', name='Kabelkiste', crate_type=box())
+        template.items.create(name='HDMI-Kabel', quantity=4, note='2 m')
+        url = f"{reverse('crates:create')}?template={template.pk}"
+        self.assertContains(self.client.get(url), 'Inhalt der Vorlage übernehmen (1 Position)')
+        data = {'name': 'Kabelkiste', 'crate_type': box().pk}
+        before = set(Crate.objects.values_list('pk', flat=True))
+        self.client.post(url, {**data, 'copy_items': 'on', 'count': '2'})
+        crates = Crate.objects.exclude(pk__in=before)
+        self.assertEqual(
+            [[(item.quantity, item.name, item.note) for item in crate.items.all()] for crate in crates],
+            [[(4, 'HDMI-Kabel', '2 m')]] * 2,
+        )
+        # the history of the new crate shows the items too
+        self.assertEqual(revisions_of(crates[0]).count(), 1)
+        # unchecked: an empty crate
+        before = set(Crate.objects.values_list('pk', flat=True))
+        self.client.post(url, data)
+        self.assertEqual(Crate.objects.exclude(pk__in=before).get().items.count(), 0)
+        # the template "leer" has no items and offers nothing to take over
+        empty = CrateTemplate.objects.get(label='leer')
+        self.assertNotContains(self.client.get(f"{reverse('crates:create')}?template={empty.pk}"), 'copy_items')
+
+    def test_crate_can_be_saved_as_a_template(self):
+        tag = Tag.objects.create(scope='eva', value='40c3')
+        self.crate.tags.add(tag)
+        edit = reverse('crates:update', args=[self.crate.code])
+        url = f"{reverse('crates:template-create')}?from={self.crate.code}"
+        # managers only
+        self.assertNotContains(self.client.get(edit), url)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.make_manager()
+        self.assertContains(self.client.get(edit), f'href="{url}"')
+        response = self.client.get(url)
+        form = response.context['form']
+        self.assertEqual((form['label'].value(), form['name'].value()), (self.crate.name, self.crate.name))
+        self.assertEqual(form['tags'].value(), [tag.pk])
+        self.assertContains(response, 'value="HDMI-Kabel"')
+        response = self.client.post(url, {
+            'label': 'Kabel', 'name': self.crate.name, 'crate_type': box().pk, 'tags': [tag.pk],
+            'item_quantity': ['4'], 'item_name': ['HDMI-Kabel'], 'item_note': [''],
+        })
+        self.assertRedirects(response, reverse('crates:templates'))
+        template = CrateTemplate.objects.get(label='Kabel')
+        self.assertEqual([str(item) for item in template.items.all()], ['4 × HDMI-Kabel'])
+        self.assertEqual(list(template.tags.all()), [tag])
+        # the crate keeps what it had
+        self.assertEqual(self.crate.items.count(), 1)
+        for code in ('0000', '0FFF', 'zzzz'):
+            self.assertEqual(self.client.get(f"{reverse('crates:template-create')}?from={code}").status_code, 404, code)
+
     def test_scanner_page(self):
         url = reverse('crates:scan')
         self.assertEqual(url, '/scan/')

@@ -300,6 +300,15 @@ Beim Provider als Redirect-URI eintragen: `<PUBLIC_BASE_URL>/accounts/oidc/callb
   „leer“ mit „unbecannt“ als Verantwortlichem. Manager pflegen die Vorlagen
   unter „verwalten“ → „vorlagen“ in der Navigation (`/templates/`). Crates behalten keine
   Verbindung zu ihrer Vorlage: Wer sie ändert oder löscht, ändert keine Crate.
+- Vorlagen mit Inhalt: Im Formular einer Vorlage stehen unter „Inhalt“ ihre
+  Positionen (Menge, Bezeichnung, Notiz), z. B. für eine
+  „Standard-Kabelkiste“. Eine Crate aus der Vorlage startet mit diesen
+  Positionen, solange der Haken „Inhalt der Vorlage übernehmen“ gesetzt
+  bleibt – bei „Anzahl“ jede der neuen Crates.
+- Als Vorlage speichern: „Als Vorlage speichern …“ unter dem Formular
+  „Bearbeiten“ einer Crate öffnet eine neue Vorlage mit deren Angaben und
+  Inhalt (`/templates/new/?from=<ID>`, nur Manager). Die Crate selbst bleibt
+  unverändert; Fotos und „Needs attention“ kommen nicht mit.
 - Mehrere auf einmal: „Anzahl“ im Formular für eine neue Crate (1 bis 50)
   legt dieselbe Crate mehrfach an, jede mit eigener ID – mit Vorlage, als Klon
   oder ohne beides. Entweder entstehen alle oder keine. Danach zeigt die Liste

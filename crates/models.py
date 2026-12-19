@@ -294,7 +294,8 @@ class CrateTemplate(models.Model):
 
     Managers keep the templates under "vorlagen". A template only fills in the
     form for a new crate (see CrateCreateView); crates made from it keep no link
-    to it, so changing or deleting a template changes no crate.
+    to it, so changing or deleting a template changes no crate. Its items
+    (TemplateItem) become the first contents of such a crate.
     """
 
     label = models.CharField('Name der Vorlage', max_length=100, unique=True)
@@ -314,6 +315,23 @@ class CrateTemplate(models.Model):
 
     def __str__(self):
         return self.label
+
+
+class TemplateItem(models.Model):
+    """An item a crate made from the template starts with; same fields as Item."""
+
+    template = models.ForeignKey(CrateTemplate, verbose_name='Vorlage', on_delete=models.CASCADE, related_name='items')
+    name = models.CharField('Bezeichnung', max_length=200)
+    quantity = models.PositiveIntegerField('Menge', default=1)
+    note = models.CharField('Notiz', max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = 'Inhaltsposition der Vorlage'
+        verbose_name_plural = 'Inhalt der Vorlage'
+        ordering = ['name']
+
+    def __str__(self):
+        return f'{self.quantity} × {self.name}'
 
 
 class Item(models.Model):

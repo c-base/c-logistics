@@ -1,10 +1,11 @@
 from django import forms
 
+from django.db import transaction
 from django.db.models import Case, When
 
 from members.models import Member
 
-from .models import Crate, CrateTemplate, CrateType, Item, Tag
+from .models import Crate, CrateTemplate, CrateType, Item, Tag, TemplateItem
 
 
 class BootstrapFormMixin:
@@ -59,11 +60,13 @@ class CrateForm(BootstrapFormMixin, forms.ModelForm):
                 # added after BootstrapFormMixin went over the fields, so the class is set here
                 widget=forms.NumberInput(attrs={'inputmode': 'numeric', 'class': 'form-control count-field'}),
             )
-        # Cloning (see CrateCreateView): the items of the source crate come along unless unchecked.
+        # Cloning or starting from a template (see CrateCreateView): the items of
+        # the source come along unless unchecked.
         count = source.items.count() if source is not None else 0
         if count:
+            what = 'Inhalt der Vorlage übernehmen' if isinstance(source, CrateTemplate) else 'Inhalt mitkopieren'
             self.fields['copy_items'] = forms.BooleanField(
-                label=f'Inhalt mitkopieren ({count} Position{"en" if count != 1 else ""})',
+                label=f'{what} ({count} Position{"en" if count != 1 else ""})',
                 required=False, initial=True,
             )
             self.order_fields(['name', 'description', 'copy_items'])
@@ -139,6 +142,54 @@ class CrateTemplateForm(CrateForm):
     class Meta(CrateForm.Meta):
         model = CrateTemplate
         fields = ['label', 'name', 'description', 'crate_type', 'responsible', 'location', 'tags']
+
+    # The items are not form fields: the page posts one row per item as
+    # item_quantity, item_name and item_note (see template_form.html), and
+    # saving replaces the items of the template by these rows.
+    ITEM_FIELDS = ('quantity', 'name', 'note')
+
+    def __init__(self, *args, items=None, **kwargs):
+        """`items` are the rows a new template starts with, e.g. those of a crate."""
+        super().__init__(*args, **kwargs)
+        if self.is_bound:
+            columns = [self.data.getlist(f'item_{field}') for field in self.ITEM_FIELDS]
+            rows = [dict(zip(self.ITEM_FIELDS, (value.strip() for value in values))) for values in zip(*columns)]
+            # A row without name and note is an empty one; its quantity is just the preset.
+            self.item_rows = [row for row in rows if row['name'] or row['note']]
+        else:
+            if self.instance.pk:
+                items = self.instance.items.all()
+            self.item_rows = [{field: getattr(item, field) for field in self.ITEM_FIELDS} for item in items or []]
+
+    def clean(self):
+        cleaned = super().clean()
+        self.cleaned_items = []
+        for row in self.item_rows:
+            form = TemplateItemForm({**row, 'quantity': row['quantity'] or 1})
+            if form.is_valid():
+                self.cleaned_items.append(form.cleaned_data)
+            else:
+                row['errors'] = [f'{form.fields[name].label}: {error}' for name, errors in form.errors.items() for error in errors]
+        if any('errors' in row for row in self.item_rows):
+            self.add_error(None, 'Bitte den Inhalt prüfen.')
+        return cleaned
+
+    def save(self, commit=True):
+        if not commit:
+            raise NotImplementedError('A template is saved together with its items.')
+        with transaction.atomic():
+            template = super().save()
+            template.items.all().delete()
+            TemplateItem.objects.bulk_create(TemplateItem(template=template, **item) for item in self.cleaned_items)
+        return template
+
+
+class TemplateItemForm(forms.ModelForm):
+    """Checks one row of items in CrateTemplateForm."""
+
+    class Meta:
+        model = TemplateItem
+        fields = ['name', 'quantity', 'note']
 
 
 class ItemForm(BootstrapFormMixin, forms.ModelForm):

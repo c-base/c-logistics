@@ -891,12 +891,26 @@ class CrateFormMixin:
         return {**super().get_form_kwargs(), 'user': self.request.user}
 
 
-class CrateCreateView(ManagerRequiredMixin, CrateFormMixin, generic.CreateView):
+class SourceCrateMixin:
+    """?from=<ID> names an existing crate whose details the form starts with."""
+
+    @cached_property
+    def source(self):
+        """The crate named by ?from=, or None."""
+        value = self.request.GET.get('from')
+        if value is None:
+            return None
+        if not re.fullmatch(r'[0-9A-Fa-f]{1,4}', value) or normalize_code(value) == DEV_NULL_CODE:
+            raise Http404('Diese Crate lässt sich nicht clonen.')
+        return get_object_or_404(Crate, code=normalize_code(value))
+
+
+class CrateCreateView(ManagerRequiredMixin, SourceCrateMixin, CrateFormMixin, generic.CreateView):
     """For now only managers create new crates; every member may still edit.
 
     /new/?template=<number> starts with what a template says, /new/?from=<ID>
-    with the details of an existing crate: a clone. A clone gets, on request, a
-    copy of the items; photos and the attention flag describe the one box and
+    with the details of an existing crate: a clone. Both bring, on request, a
+    copy of their items; photos and the attention flag describe the one box and
     stay with it.
 
     "Anzahl" creates the same crate several times, each with its own ID. The
@@ -904,16 +918,6 @@ class CrateCreateView(ManagerRequiredMixin, CrateFormMixin, generic.CreateView):
     """
 
     model = Crate
-
-    @cached_property
-    def source(self):
-        """The crate being cloned, or None."""
-        value = self.request.GET.get('from')
-        if value is None:
-            return None
-        if not re.fullmatch(r'[0-9A-Fa-f]{1,4}', value) or normalize_code(value) == DEV_NULL_CODE:
-            raise Http404('Diese Crate lässt sich nicht clonen.')
-        return get_object_or_404(Crate, code=normalize_code(value))
 
     @cached_property
     def template(self):
@@ -937,7 +941,7 @@ class CrateCreateView(ManagerRequiredMixin, CrateFormMixin, generic.CreateView):
         }
 
     def get_form_kwargs(self):
-        return {**super().get_form_kwargs(), 'source': self.source, 'batch': True}
+        return {**super().get_form_kwargs(), 'source': self.source or self.template, 'batch': True}
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(source=self.source, template=self.template, **kwargs)
@@ -951,7 +955,8 @@ class CrateCreateView(ManagerRequiredMixin, CrateFormMixin, generic.CreateView):
             comment = f'Crate angelegt als Kopie von {source.code}'
         elif template is not None:
             comment = f'Crate angelegt aus Vorlage „{template.label}“'
-        items = list(source.items.all()) if source is not None and form.cleaned_data.get('copy_items') else []
+        start = source or template
+        items = list(start.items.all()) if start is not None and form.cleaned_data.get('copy_items') else []
         # all of them or none: half a stack would leave IDs behind that nobody expects
         with transaction.atomic():
             self.object = form.save()
@@ -981,7 +986,7 @@ class TemplateListView(ManagerRequiredMixin, generic.ListView):
     template_name = 'crates/template_list.html'
 
     def get_queryset(self):
-        return CrateTemplate.objects.select_related('crate_type', 'location').prefetch_related('responsible', 'tags')
+        return CrateTemplate.objects.select_related('crate_type', 'location').prefetch_related('responsible', 'tags', 'items')
 
 
 class TemplateFormMixin(ManagerRequiredMixin):
@@ -994,10 +999,29 @@ class TemplateFormMixin(ManagerRequiredMixin):
         return {**super().get_form_kwargs(), 'user': self.request.user}
 
 
-class TemplateCreateView(TemplateFormMixin, generic.CreateView):
+class TemplateCreateView(SourceCrateMixin, TemplateFormMixin, generic.CreateView):
+    """/templates/new/?from=<ID> starts with an existing crate: "Als Vorlage speichern"."""
+
     def get_initial(self):
-        # like the form itself: nobody chosen means "unbecannt"
-        return {'responsible': [Member.unknown().pk]}
+        source = self.source
+        if source is None:
+            # like the form itself: nobody chosen means "unbecannt"
+            return {'responsible': [Member.unknown().pk]}
+        return {
+            'label': source.name, 'name': source.name, 'description': source.description,
+            'crate_type': source.crate_type_id, 'location': source.location_id,
+            'responsible': list(source.responsible.values_list('pk', flat=True)),
+            'tags': list(source.tags.values_list('pk', flat=True)),
+        }
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if self.source is not None:
+            kwargs['items'] = self.source.items.all()
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(source=self.source, **kwargs)
 
     def form_valid(self, form):
         messages.success(self.request, f'Vorlage „{form.instance.label}“ angelegt.')

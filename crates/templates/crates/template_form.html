@@ -1,9 +1,43 @@
 {% extends "crates/crate_form.html" %}
-{# The form of a crate with other headings: fields and scripts are the same. #}
+{# The form of a crate with other headings: fields and scripts are the same. Below the fields: the items. #}
 {% block title %}{% if object %}Vorlage „{{ object.label }}“ bearbeiten{% else %}Neue Vorlage{% endif %}{% endblock %}
 {% block heading %}
 <h1>{% if object %}Vorlage „{{ object.label }}“ bearbeiten{% else %}Neue Vorlage{% endif %}</h1>
 <p class="muted">Eine Vorlage füllt das Formular für neue Crates vor. Crates, die schon aus ihr entstanden sind, ändern sich nicht mit.</p>
+{% if source %}<p>Aus <a href="{{ source.get_absolute_url }}"><span class="code">{{ source.code }}</span> {{ source.name }}</a>: Angaben und Inhalt sind übernommen. Die Crate selbst bleibt, wie sie ist.</p>{% endif %}
 {% endblock %}
-{% block cancel_url %}{% url 'crates:templates' %}{% endblock %}
+{% block more_fields %}
+<fieldset class="mb-3 template-items" id="template-items">
+  <legend class="form-label">Inhalt</legend>
+  <div class="item-rows">
+    {% for row in form.item_rows %}
+    {% include "crates/_template_item_row.html" %}
+    {% endfor %}
+    {% include "crates/_template_item_row.html" with row=None %}
+  </div>
+  <template>{% include "crates/_template_item_row.html" with row=None %}</template>
+  <button type="button" class="btn btn-secondary add-row" hidden>Weitere Position</button>
+  <div class="form-text">Mit diesen Positionen startet eine Crate aus der Vorlage. Zeilen ohne Bezeichnung entfallen.</div>
+</fieldset>
+<script>
+  // Without the script there is one empty row per save; with it, rows come and go.
+  (function () {
+    var box = document.getElementById('template-items'), rows = box.querySelector('.item-rows');
+    var blank = box.querySelector('template'), add = box.querySelector('.add-row');
+    add.hidden = false;
+    add.addEventListener('click', function () {
+      rows.appendChild(blank.content.cloneNode(true));
+      rows.lastElementChild.querySelector('input[name=item_name]').focus();
+    });
+    rows.addEventListener('click', function (event) {
+      var button = event.target.closest('.remove-row');
+      if (button) button.closest('.item-row').remove();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.item-row .remove-row'), function (button) { button.hidden = false; });
+    // rows cloned later show the button right away
+    blank.content.querySelector('.remove-row').hidden = false;
+  })();
+</script>
+{% endblock %}
+{% block cancel_url %}{% if source %}{{ source.get_absolute_url }}{% else %}{% url 'crates:templates' %}{% endif %}{% endblock %}
 {% block below %}{% endblock %}

@@ -1,0 +1,8 @@
+{# One item of a template in its form (see CrateTemplateForm); `row` is None for an empty row. #}
+<div class="item-row">
+  <input type="number" name="item_quantity" value="{% if row %}{{ row.quantity }}{% else %}1{% endif %}" min="0" inputmode="numeric" class="form-control quantity" aria-label="Menge" title="Menge">
+  <input type="text" name="item_name" value="{{ row.name }}" maxlength="200" class="form-control name" placeholder="Bezeichnung" aria-label="Bezeichnung">
+  <input type="text" name="item_note" value="{{ row.note }}" maxlength="255" class="form-control note" placeholder="Notiz" aria-label="Notiz">
+  <button type="button" class="icon-btn danger remove-row" title="Position entfernen" aria-label="Position entfernen" hidden>{% include "crates/icons/trash.svg" %}</button>
+  {% for error in row.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+</div>

@@ -7,7 +7,7 @@
     <a class="btn btn-primary" href="{% url 'crates:template-create' %}">Neue Vorlage</a>
   </div>
 </div>
-<p class="muted">Eine Vorlage füllt das Formular für neue Crates vor – auch für mehrere auf einmal, über „Anzahl“.</p>
+<p class="muted">Eine Vorlage füllt das Formular für neue Crates vor – auch für mehrere auf einmal, über „Anzahl“. Eine vorhandene Crate wird über „Bearbeiten“ → „Als Vorlage speichern“ zur Vorlage.</p>
 {% for template in object_list %}
 <div class="card transparent mb-2">
   <div class="card-body template-row">
@@ -18,6 +18,7 @@
         · {{ template.responsible.all|join:", " }}
         {% if template.location %}· {{ template.location }}{% endif %}
       </div>
+      {% if template.items.all %}<div class="muted">Inhalt: {% for item in template.items.all %}{{ item }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
       {% if template.tags.all %}<div class="tags">{% for tag in template.tags.all %}<span class="tag"><span class="scope">{{ tag.scope }}:</span>{{ tag.value }}</span>{% endfor %}</div>{% endif %}
     </div>
     <div class="template-acts">

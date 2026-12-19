@@ -116,6 +116,15 @@ a.tag:hover { border-color: var(--cl-accent); text-decoration: none; }
 .template-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
 .template-facts { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .template-acts { display: flex; align-items: center; gap: 0.5rem; }
+/* The items of a template in its form: quantity, name, note and a button to drop the row */
+.template-items legend { float: none; width: auto; font-size: inherit; font-weight: 700; }
+.template-items .item-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.5rem; }
+.template-items .quantity { flex: 0 0 5.5rem; width: 5.5rem; }
+.template-items .name { flex: 2 1 12rem; width: auto; }
+.template-items .note { flex: 1 1 9rem; width: auto; }
+.template-items .invalid-feedback { flex: 1 1 100%; margin: 0; }
+.template-items .add-row { margin-bottom: 0.35rem; }
+.below-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
 /* Managing locations: name and description side by side, stacked on the phone */
 .location-edit { display: flex; flex-wrap: wrap; gap: 0.5rem; flex: 1 1 24rem; min-width: 0; }
 .location-edit input { flex: 1 1 12rem; min-width: 0; }
