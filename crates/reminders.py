@@ -103,7 +103,7 @@ def send_reminders(plan, sender, request=None):
         try:
             message.send()
         except Exception:  # an error with one mail should not hold up the others
-            logger.exception('Erinnerung an %s konnte nicht verschickt werden', reminder.address)
+            logger.exception('Reminder to %s could not be sent', reminder.address)
             failed.append(reminder)
         else:
             sent.append(reminder)

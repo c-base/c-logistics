@@ -51,10 +51,10 @@ def oidc_callback(request):
         member = oidc.sync_member(claims)
         # Shows whether the provider sends groups at all (see README, "Anmeldung").
         logger.info(
-            'OIDC-Anmeldung von %s, Scope: %s. %s', member.username, token.get('scope', '–'), oidc.describe_claims(claims),
+            'OIDC login by %s, scope: %s. %s', member.username, token.get('scope', '–'), oidc.describe_claims(claims),
         )
     except (OAuthError, KeyError) as error:
-        logger.warning('OIDC-Anmeldung fehlgeschlagen: %r', error)
+        logger.warning('OIDC login failed: %r', error)
         return redirect(f"{reverse('login')}?oidc_error=1")
     if not member.is_active:
         return redirect(f"{reverse('login')}?oidc_error=1")

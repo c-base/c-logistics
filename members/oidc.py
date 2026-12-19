@@ -36,7 +36,7 @@ def describe_claims(claims):
     The other values (name, e-mail) stay out of the log.
     """
     groups = {name: claims[name] for name in GROUP_CLAIMS if name in claims}
-    return f'Claims: {", ".join(sorted(claims))}; Gruppen: {groups or "keine"}'
+    return f'Claims: {", ".join(sorted(claims))}; groups: {groups or "none"}'
 
 
 def _free_username(wanted):

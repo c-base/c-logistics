@@ -170,14 +170,14 @@ class LoginFlowTests(TestCase):
             with self.assertLogs('members.views', 'INFO') as logs:
                 self.client.get(reverse('oidc-callback'))
         line = logs.output[0]
-        self.assertIn("Gruppen: {'groups': ['crew', 'vorstand']}", line)
+        self.assertIn("groups: {'groups': ['crew', 'vorstand']}", line)
         self.assertIn('alice', line)
         self.assertIn('email', line)  # the name of the claim, not its value
         self.assertNotIn('alice@example.org', line)
         with mock.patch('members.oidc.get_client', return_value=fake_client()):
             with self.assertLogs('members.views', 'INFO') as logs:
                 self.client.get(reverse('oidc-callback'))
-        self.assertIn('Gruppen: keine', logs.output[0])
+        self.assertIn('groups: none', logs.output[0])
 
     @OIDC
     def test_external_next_is_ignored(self):
