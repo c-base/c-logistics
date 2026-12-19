@@ -420,3 +420,11 @@ a.shot:hover { border-color: var(--cl-primary); }
 .swipe-glow.armed.prev { box-shadow: inset 3px 0 0 var(--glow); }
 .swipe-glow.armed.next { box-shadow: inset -3px 0 0 var(--glow); }
 .swipe-glow.blocked { --glow: #ff3b30; }
+
+/* Buttons with icon and text; on the phone only the icon stays */
+.page-actions .btn svg { vertical-align: -2px; }
+.page-actions .btn svg + .btn-text { margin-left: 6px; }
+@media (max-width: 575.98px) {
+  .page-actions .btn svg + .btn-text { display: none; }
+  .page-actions .btn:has(svg + .btn-text) { flex: 0 0 auto; min-width: 44px; padding-left: 10px; padding-right: 10px; }
+}

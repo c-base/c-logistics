@@ -15,7 +15,9 @@
   {% if crate.needs_attention %}<span class="attention">Needs attention</span>{% endif %}
   <div class="page-actions">
     {% if crate.code != '0000' %}<a class="btn btn-secondary" href="{% url 'crates:move' crate.code %}" data-hotkey="m" title="Inhalt umziehen (Taste M)">Inhalt umziehen</a>{% endif %}
-    <a class="btn btn-secondary" href="{% url 'crates:update' crate.code %}" data-hotkey="e" title="Bearbeiten (Taste E)">Bearbeiten</a>
+    <a class="btn btn-secondary" href="{% url 'crates:update' crate.code %}" data-hotkey="e" title="Bearbeiten (Taste E)" aria-label="Bearbeiten">{% include "crates/icons/pencil.svg" %}<span class="btn-text">Bearbeiten</span></a>
+    {# same camera input as "Foto aufnehmen" in the photo section below #}
+    <label class="btn btn-secondary" for="photo-capture" title="Foto aufnehmen" aria-label="Foto aufnehmen">{% include "crates/icons/camera.svg" %}<span class="btn-text">Foto</span></label>
     {% if user.is_manager and crate.code != '0000' %}<a class="btn btn-secondary" href="{% url 'crates:create' %}?from={{ crate.code }}" data-hotkey="c" title="Neue Crate mit denselben Angaben anlegen (Taste C)">Clonen</a>{% endif %}
   </div>
 </div>
@@ -151,7 +153,7 @@
       <div class="actions">
         {# capture opens the rear camera directly on the phone; on a computer it is a normal file picker #}
         <label class="btn btn-primary">Foto aufnehmen
-          <input type="file" name="images" accept="image/*" capture="environment" class="visually-hidden">
+          <input type="file" id="photo-capture" name="images" accept="image/*" capture="environment" class="visually-hidden">
         </label>
         <label class="btn btn-secondary">Bilder auswählen
           <input type="file" name="images" accept="image/*" multiple class="visually-hidden">
