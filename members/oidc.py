@@ -26,6 +26,19 @@ def get_client():
     return _oauth.oidc
 
 
+# Claims in which providers usually send the groups of an account.
+GROUP_CLAIMS = ('groups', 'group', 'roles', 'role', 'memberOf', 'entitlements')
+
+
+def describe_claims(claims):
+    """What a login brought along, for the log: the names of all claims and the values of the group claims.
+
+    The other values (name, e-mail) stay out of the log.
+    """
+    groups = {name: claims[name] for name in GROUP_CLAIMS if name in claims}
+    return f'Claims: {", ".join(sorted(claims))}; Gruppen: {groups or "keine"}'
+
+
 def _free_username(wanted):
     max_length = Member._meta.get_field('username').max_length
     wanted = wanted[:max_length]

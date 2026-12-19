@@ -209,6 +209,16 @@ if not DEBUG:
 # Print width of the roll in pixels at 300 dpi = width of the label (Brother QL: 62 mm roll = 696, 29 mm = 306).
 LABEL_WIDTH_PX = int(os.environ.get('LABEL_WIDTH_PX', '696'))
 
+# Messages of the app itself from INFO up go to stderr, i.e. into the log of
+# the container (`docker compose logs app`). Django's own loggers stay as they are.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'plain': {'format': '%(asctime)s %(levelname)s %(name)s: %(message)s'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'}},
+    'loggers': {name: {'handlers': ['console'], 'level': 'INFO', 'propagate': False} for name in ('members', 'crates')},
+}
+
 # Login via OAuth2 / OpenID Connect. Without OIDC_ISSUER_URL only the
 # password login remains (for local development).
 OIDC_ISSUER_URL = os.environ.get('OIDC_ISSUER_URL', '').rstrip('/')

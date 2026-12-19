@@ -49,6 +49,10 @@ def oidc_callback(request):
         token = client.authorize_access_token(request)
         claims = token.get('userinfo') or client.userinfo(token=token)
         member = oidc.sync_member(claims)
+        # Shows whether the provider sends groups at all (see README, "Anmeldung").
+        logger.info(
+            'OIDC-Anmeldung von %s, Scope: %s. %s', member.username, token.get('scope', '–'), oidc.describe_claims(claims),
+        )
     except (OAuthError, KeyError) as error:
         logger.warning('OIDC-Anmeldung fehlgeschlagen: %r', error)
         return redirect(f"{reverse('login')}?oidc_error=1")

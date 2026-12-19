@@ -58,6 +58,8 @@ Priorisiert: oben steht, was den Betrieb blockiert. Erledigtes abhaken oder lös
       Fotos entfernen weiter alle.
 - [ ] **Zugang einschränken**: Aktuell wird jeder Member, den der Provider
       durchlässt. Zugang und Admin-Rechte an eine OIDC-Gruppe koppeln?
+      Vorarbeit: Jede Anmeldung schreibt die Gruppen-Claims ins Log (siehe
+      README, „Anmeldung“) – auf dem Server nachsehen, ob Gruppen ankommen.
 - [x] **Lesen ohne Login**: Entschieden – nein, eine gescannte Crate ist nur
       nach der Anmeldung sichtbar.
 - [x] **Verantwortliche vor dem ersten Login**: Manager merken im Suchfeld der

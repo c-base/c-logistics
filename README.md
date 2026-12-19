@@ -246,6 +246,13 @@ Beim Provider als Redirect-URI eintragen: `<PUBLIC_BASE_URL>/accounts/oidc/callb
 
 - Beim ersten Login wird der Member automatisch angelegt und danach über das
   `sub`-Claim wiedererkannt; Name und E-Mail werden bei jedem Login aktualisiert.
+- Jede Anmeldung schreibt eine Zeile ins Log (`docker compose logs app | grep
+  OIDC-Anmeldung`): den Benutzernamen, den gewährten Scope, die Namen aller
+  Claims und die Werte der Gruppen-Claims (`groups`, `group`, `roles`, `role`,
+  `memberOf`, `entitlements`). So zeigt sich, ob der Provider Gruppen
+  mitschickt. Steht dort „Gruppen: keine“, fehlt meist ein Scope – dann z. B.
+  `OIDC_SCOPE=openid profile email groups` setzen – oder der Provider gibt
+  die Gruppen für diesen Client nicht frei. Name und E-Mail stehen nicht im Log.
 - Gibt es beim ersten Login schon ein lokales Konto mit demselben Benutzernamen
   (`preferred_username`), übernimmt der Member dieses Konto samt Rechten und
   Crates, statt ein zweites („alice-2“) zu bekommen. Das verlässt sich darauf,

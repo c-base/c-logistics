@@ -164,6 +164,22 @@ class LoginFlowTests(TestCase):
         self.assertEqual(self.client.get(reverse('crates:list')).status_code, 200)
 
     @OIDC
+    def test_login_logs_the_groups_but_no_personal_details(self):
+        claims = {**CLAIMS, 'groups': ['crew', 'vorstand']}
+        with mock.patch('members.oidc.get_client', return_value=fake_client(claims)):
+            with self.assertLogs('members.views', 'INFO') as logs:
+                self.client.get(reverse('oidc-callback'))
+        line = logs.output[0]
+        self.assertIn("Gruppen: {'groups': ['crew', 'vorstand']}", line)
+        self.assertIn('alice', line)
+        self.assertIn('email', line)  # the name of the claim, not its value
+        self.assertNotIn('alice@example.org', line)
+        with mock.patch('members.oidc.get_client', return_value=fake_client()):
+            with self.assertLogs('members.views', 'INFO') as logs:
+                self.client.get(reverse('oidc-callback'))
+        self.assertIn('Gruppen: keine', logs.output[0])
+
+    @OIDC
     def test_external_next_is_ignored(self):
         with mock.patch('members.oidc.get_client', return_value=fake_client()):
             self.client.get(reverse('oidc-login'), {'next': 'https://evil.example/'})
