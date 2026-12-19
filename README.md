@@ -133,9 +133,9 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   ohne Tag; der QR-Code wird dann größer.
 - Schrift: Der Schriftzug steht in Bai Jamjuree Bold, die ID in Orbitron
   Black, weil Orbitron die Null durchstreicht und sie so nicht mit einem O
-  verwechselt wird. Über `LABEL_FONT` lässt sich alles auf `orbitron` oder
-  `anybody` umstellen (Standard: `baijamjuree`); zum Vergleichen geht auch
-  `?font=…` an der Label-URL. Alle drei Schriften liegen mit ihrer SIL Open
+  verwechselt wird. Über `LABEL_FONT` lässt sich alles auf `orbitron`
+  umstellen (Standard: `baijamjuree`); zum Vergleichen geht auch
+  `?font=…` an der Label-URL. Beide Schriften liegen mit ihrer SIL Open
   Font License in `crates/fonts/`.
 - Die App liefert das Label in Druckauflösung (300 dpi) als PNG unter
   `/<ID>/label.png` und als einseitiges PDF unter `/<ID>/label.pdf`. Von

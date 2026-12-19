@@ -241,8 +241,8 @@ REMINDER_INTERVAL_DAYS = int(os.environ.get('REMINDER_INTERVAL_DAYS') or 7)
 # chosen. Two is usual: one for each end of the crate.
 PRINT_COPIES = int(os.environ.get('PRINT_COPIES') or 2)
 
-# Font on the label: 'baijamjuree' (number in Orbitron), 'orbitron' or
-# 'anybody' (see crates/labels.py).
+# Font on the label: 'baijamjuree' (number in Orbitron) or 'orbitron'
+# (see crates/labels.py).
 LABEL_FONT = os.environ.get('LABEL_FONT', 'baijamjuree')
 
 # NFC logo below the QR code on the label: 1 = yes, 0 = no

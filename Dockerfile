@@ -5,8 +5,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
-# libfribidi0: Pillow needs it for the OpenType features of the label fonts
-# (slashed zero with LABEL_FONT=anybody).
+# libfribidi0: Pillow needs it for OpenType features of label fonts (see
+# `features` in crates/labels.py; no current font uses one).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libfribidi0 \
     && rm -rf /var/lib/apt/lists/*

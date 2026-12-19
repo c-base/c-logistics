@@ -1121,7 +1121,6 @@ class CrateTests(TestCase):
     def test_font_can_be_chosen_per_request(self):
         url = reverse('crates:label', args=[self.crate.code])
         default = self.client.get(url).content
-        self.assertNotEqual(default, self.client.get(url, {'font': 'anybody'}).content)
         self.assertNotEqual(default, self.client.get(url, {'font': 'orbitron'}).content)
         self.assertEqual(default, self.client.get(url, {'font': 'gibtsnicht'}).content)
 

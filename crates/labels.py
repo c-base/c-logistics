@@ -24,13 +24,12 @@ MIDDLE_LINE = 'crate'
 HEX_DIGITS = '0123456789ABCDEF'
 
 # `axes` sets up variable fonts, `features` switches on OpenType variants
-# (for Anybody the slashed zero). `code_font` sets the ID in a different
+# (none of the current fonts needs one). `code_font` sets the ID in a different
 # font: Bai Jamjuree barely distinguishes 0 and O, Orbitron strikes
 # through the zero.
 FONTS = {
     'baijamjuree': {'file': 'BaiJamjuree-Bold.ttf', 'axes': {}, 'features': [], 'code_font': 'orbitron'},
     'orbitron': {'file': 'Orbitron.ttf', 'axes': {'Weight': 900}, 'features': []},
-    'anybody': {'file': 'Anybody.ttf', 'axes': {'Width': 150, 'Weight': 800}, 'features': ['zero']},
 }
 
 
