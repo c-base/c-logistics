@@ -168,8 +168,11 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   Schrift der Crate-Labels, auf demselben Band, bedruckt gut 32 mm lang. Die Anzahl (bis
   100) wird dort eingestellt; heraus kommt eine QL-Druckdatei mit Schnitt nach
   jedem Label (`/labels/extra/property-of-c-base.bin?count=20`), die wie oben
-  roh an den Drucker geht. Eine weitere Art ist ein Eintrag in `EXTRA_LABELS`
-  in `crates/labels.py`.
+  roh an den Drucker geht. Dasselbe gibt es einzeilig als schmalen Streifen
+  (`property-of-c-base-1-line`): abgeschnitten 10 mm hoch, davon je 3 mm
+  Vorschub vor und nach dem Druck. Eine weitere Art ist ein Eintrag in
+  `EXTRA_LABELS` in `crates/labels.py`; `height_mm` legt dort die Höhe des
+  abgeschnittenen Labels fest, ohne die Angabe richtet sie sich nach dem Text.
 - `PUBLIC_BASE_URL` (Umgebungsvariable) legt die Adresse fest, die in QR-Code
   und NFC-Tag steht. Sie muss feststehen, bevor Labels gedruckt werden.
 - `LABEL_WIDTH_PX` ist die Druckbreite der Rolle in Pixeln und damit die

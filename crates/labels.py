@@ -220,16 +220,25 @@ EXTRA_LABELS = {
         'description': 'Eigentumsmarke für alles, was der c-base gehört.',
         'lines': ['property', 'of', 'c-base e.V.'],
     },
+    # 'height_mm' is the length of the cut label, including the feed before and after
+    # the print; without it the label is as long as the text needs at full width.
+    'property-of-c-base-1-line': {
+        'title': 'property of c-base e.V., einzeilig',
+        'description': 'Dieselbe Eigentumsmarke als schmaler Streifen: alles in einer Zeile, 10 mm hoch.',
+        'lines': ['property of c-base e.V.'],
+        'height_mm': 10,
+    },
 }
 TEXT_MARGIN = 0.04       # margin around the text, as a fraction of the tape width
 TEXT_LINE_GAP = 0.12     # space between two lines, as a fraction of the line height
 
 
-def render_text_label(lines, tape_px=None, font=None):
+def render_text_label(lines, tape_px=None, font=None, height=None):
     """Draws lines of text centred below one another, across the full tape width.
 
     All lines are set in the font of the crate labels and in the same size: as
-    large as the widest line allows. The image is as tall as the text needs.
+    large as the widest line allows. The image is as tall as the text needs –
+    or `height` pixels, in which case the text shrinks until it fits into them.
     """
     tape_px = tape_px or settings.LABEL_WIDTH_PX
     typeface = _Typeface(font or settings.LABEL_FONT)
@@ -238,15 +247,26 @@ def render_text_label(lines, tape_px=None, font=None):
     def boxes(font):
         return [font.getbbox(line, anchor='ls', features=typeface.features) for line in lines]
 
+    def measure(font):
+        inked = boxes(font)
+        # Same distance between all baselines, whatever letters a line happens to contain.
+        up, down = typeface.ink(font, ''.join(lines))
+        pitch = (up + down) * (1 + TEXT_LINE_GAP)
+        first_up, last_down = -inked[0][1], max(0, inked[-1][3])
+        return inked, pitch, first_up, first_up + pitch * (len(lines) - 1) + last_down
+
     probe = typeface.font(1000)
     widest = max(right - left for left, _, right, _ in boxes(probe))
-    line_font = typeface.font(1000 * (tape_px - 2 * margin) / widest)
-    inked = boxes(line_font)
-    # Same distance between all baselines, whatever letters a line happens to contain.
-    up, down = typeface.ink(line_font, ''.join(lines))
-    pitch = (up + down) * (1 + TEXT_LINE_GAP)
-    first_up, last_down = -inked[0][1], max(0, inked[-1][3])
-    height = math.ceil(2 * margin + first_up + pitch * (len(lines) - 1) + last_down)
+    size = 1000 * (tape_px - 2 * margin) / widest
+    if height:
+        # A fixed height has no margin of its own: the feed around the print is white anyway.
+        size = min(size, 1000 * (height - 2) / measure(probe)[3])
+    line_font = typeface.font(size)
+    inked, pitch, first_up, text_height = measure(line_font)
+    if height:
+        margin = (height - text_height) / 2
+    else:
+        height = math.ceil(2 * margin + text_height)
 
     image = Image.new('1', (tape_px, height), 1)
     draw = ImageDraw.Draw(image)
@@ -266,7 +286,11 @@ def render_text_label(lines, tape_px=None, font=None):
 
 def extra_label(kind, font=None):
     """The image of one of the EXTRA_LABELS."""
-    return render_text_label(EXTRA_LABELS[kind]['lines'], font=font)
+    spec = EXTRA_LABELS[kind]
+    height = None
+    if spec.get('height_mm'):
+        height = round(spec['height_mm'] / 25.4 * LABEL_DPI) - 2 * QL_FEED_MARGIN
+    return render_text_label(spec['lines'], font=font, height=height)
 
 
 def extra_label_png(kind):

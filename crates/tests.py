@@ -1842,6 +1842,22 @@ class LabelSheetTests(TestCase):
         rows = [bool(ink.crop((0, y, 696, y + 1)).getbbox()) for y in range(label.height)]
         self.assertEqual(sum(1 for above, below in zip(rows, rows[1:]) if above and not below), 3)
 
+    def test_one_line_property_label_is_cut_10_mm_long(self):
+        self.assertEqual(EXTRA_LABELS['property-of-c-base-1-line']['lines'], ['property of c-base e.V.'])
+        label = extra_label('property-of-c-base-1-line')
+        # 10 mm at 300 dpi are 118 dots, 35 of them feed before and 35 after the print
+        self.assertEqual((label.mode, label.size), ('1', (696, 48)))
+        ink = ImageOps.invert(label.convert('L'))
+        left, top, right, bottom = ink.getbbox()
+        # one line, in the middle, using the height or the width up to the margin
+        self.assertLessEqual(abs(left - (696 - right)), 2)
+        self.assertLessEqual(abs(top - (48 - bottom)), 2)
+        self.assertTrue(bottom - top >= 44 or right - left > 696 * 0.88)
+        rows = [bool(ink.crop((0, y, 696, y + 1)).getbbox()) for y in range(48)]
+        self.assertEqual(sum(1 for above, below in zip(rows, rows[1:]) if above != below), 0 if rows[0] else 2)
+        # the three-line label keeps its size
+        self.assertGreater(extra_label('property-of-c-base').height, 300)
+
     def test_extra_labels_page_offers_every_kind_with_a_number(self):
         page = self.client.get(reverse('crates:extra-labels'))
         self.assertContains(page, 'property of c-base e.V.')
