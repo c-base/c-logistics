@@ -1,0 +1,57 @@
+/* Signs in the design of the 40C3 (/signs/): the sheet has its real size in millimetres,
+   on the screen sign.js scales it into the space next to the form; printed it is the page. */
+@font-face { font-family: "Jersey 10"; font-weight: 400; font-display: block; src: url("40c3/fonts/jersey-10-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Jersey 10"; font-weight: 400; font-display: block; src: url("40c3/fonts/jersey-10-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Hack"; font-weight: 400; font-display: block; src: url("40c3/fonts/Hack-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Hack"; font-weight: 700; font-display: block; src: url("40c3/fonts/Hack-Bold.woff2") format("woff2"); }
+
+.sign-layout { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+.sign-editor { flex: 1 1 19rem; max-width: 26rem; min-width: 0; }
+.sign-editor textarea { margin-bottom: 0.75rem; }
+.sign-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.6rem 1rem; margin-bottom: 1rem; }
+.sign-fields label { display: flex; flex-direction: column; gap: 0.2rem; margin: 0; min-width: 0; }
+.sign-fields .sign-check { flex-direction: row; align-items: center; gap: 0.5rem; }
+.sign-points { display: flex; align-items: center; gap: 0.4rem; }
+.sign-points input { width: 6rem; text-align: right; }
+.sign-stage { flex: 3 1 24rem; min-width: 0; overflow: hidden; }
+
+.sign-sheet { --paper: #fff; --ink: #031202; position: relative; width: 297mm; height: 210mm; padding: 12mm; box-sizing: border-box;
+  display: flex; flex-direction: column-reverse; gap: 5mm; overflow: hidden; background: var(--paper); color: var(--ink);
+  transform-origin: 0 0; box-shadow: 0 0 12px #000; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.sign-sheet.portrait { width: 210mm; height: 297mm; }
+.sign-sheet.logo-top { flex-direction: column; }
+.sign-sheet * { box-sizing: border-box; }
+
+/* The strip for the logo and the decoration, above or below the text. */
+.sign-band { flex: none; height: 26mm; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8mm; }
+.sign-band.empty { display: none; }
+.sign-slot { display: flex; align-items: center; height: 26mm; min-width: 0; }
+.sign-slot.right { justify-content: flex-end; }
+.sign-slot img { display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain; }
+.sign-slot.left img { object-position: left center; }
+.sign-slot.right img { object-position: right center; }
+/* One-coloured elements are drawn for dark ground; on light paper they take the ink. */
+.sign-sheet:not(.dark) .sign-deco.mono { filter: brightness(0); }
+
+.sign-content { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 8mm; overflow: hidden; }
+.sign-sheet.framed .sign-content { border: 1.6mm solid var(--ink); padding: 6mm 8mm; }
+.sign-inner { text-align: center; max-width: 100%; }
+.sign-line { white-space: pre; }
+.sign-line span { display: inline-block; }
+.sign-head { font-family: "Jersey 10", "Hack", monospace; font-size: 180pt; line-height: 0.95; }
+.sign-text { font-family: "Jersey 10", "Hack", monospace; font-size: 72pt; line-height: 1.1; }
+.sign-text.hack, .sign-text.hack-bold { font-family: "Hack", monospace; line-height: 1.25; }
+.sign-text.hack-bold { font-weight: 700; }
+/* the empty paragraph of the template between headline and text */
+.sign-head:not(:empty) + .sign-text:not(:empty) { margin-top: 0.5em; }
+
+@media print {
+  html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+  body::before, body::after, nav, .alert, .sign-page h1, .sign-intro, .sign-editor { display: none !important; }
+  main.container { max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+  .sign-layout { display: block; }
+  .sign-stage { width: auto !important; height: auto !important; overflow: visible; }
+  .sign-sheet { transform: none !important; box-shadow: none; break-inside: avoid; }
+}

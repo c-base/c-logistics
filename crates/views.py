@@ -27,6 +27,7 @@ from members.models import Member
 
 from .models import DEV_NULL_CODE, Crate, CrateTemplate, Item, Location, Photo, Tag, normalize_code
 from .photos import PhotoError, card_tile
+from .signs import sign_context
 from .reminders import make_plan, send_reminders
 
 
@@ -743,6 +744,20 @@ class ExtraLabelView(LoginRequiredMixin, generic.View):
         response = HttpResponse(data, content_type='application/octet-stream')
         response['Content-Disposition'] = f'attachment; filename="{kind}-{count}x-ql700.bin"'
         return response
+
+
+class SignsView(LoginRequiredMixin, generic.TemplateView):
+    """Signs in the design of the 40C3, set and printed in the browser: /signs/?h=Gaffer-Bar&t=…
+
+    The parameters describe the sign (signs.py); the page keeps them in its address.
+    """
+
+    template_name = 'crates/signs.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(sign_context(self.request.GET))
+        return context
 
 
 class MemberSearchView(LoginRequiredMixin, generic.View):

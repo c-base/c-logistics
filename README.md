@@ -179,6 +179,18 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   25 mm hoch, mit jeder weiteren Zeile 15 mm mehr. Eine weitere Art ist ein Eintrag in
   `EXTRA_LABELS` in `crates/labels.py`; `height_mm` legt dort die Höhe des
   abgeschnittenen Labels fest, ohne die Angabe richtet sie sich nach dem Text.
+- Schilder im Design des 40C3 stehen im Menü unter „verwalten“ → „cigns“
+  (`/signs/`): Überschrift in Jersey 10, darunter Textzeilen, dazu das Logo des
+  Congress – nach der Vorlage „Gaffer-Bar“ (A4 quer, 180 pt über 72 pt). Jede
+  Zeile des Felds ist eine Zeile des Schilds; zu lange Zeilen schrumpfen, bis
+  sie auf das Blatt passen. Wählbar sind Format, Farben, Logo und sein Platz,
+  ein Rahmen und ein Deko-Element aus dem Styleguide. Gedruckt wird aus dem
+  Browser („Druccen“; im Druckdialog Ränder „keine“, Skalierung 100 %), für
+  den Schwarzweiss-Laser ist „Dunkel auf Weiss“ voreingestellt. Die Adresse
+  der Seite beschreibt das Schild (`/signs/?h=Gaffer-Bar&t=…`) und lässt sich
+  weitergeben. Logos, Schriften und Design-Elemente liegen unter
+  `crates/static/crates/40c3/` (Styleguide des 40C3, CC0; Quelle und Lizenzen
+  in der `README.txt` dort), die Auswahl steht in `crates/signs.py`.
 - `PUBLIC_BASE_URL` (Umgebungsvariable) legt die Adresse fest, die in QR-Code
   und NFC-Tag steht. Sie muss feststehen, bevor Labels gedruckt werden.
 - `LABEL_WIDTH_PX` ist die Druckbreite der Rolle in Pixeln und damit die

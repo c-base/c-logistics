@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Cigns{% endblock %}
+{% block content %}
+<link href="{% static 'crates/sign.css' %}" rel="stylesheet">
+{# The page size follows the format; sign.js rewrites this rule. #}
+<style id="sign-page">@page { size: A4 {{ sign.format }}; margin: 0; }</style>
+<div class="sign-page">
+  <h1>Cigns</h1>
+  <p class="muted sign-intro">Schilder im Design des 40C3, auf A4 für den Laserdrucker. Die Zeilen werden so gross wie angegeben gesetzt und schrumpfen, bis sie auf das Blatt passen. Im Druckdialog „Ränder: keine“ und Skalierung 100 % wählen; die Adresse der Seite merkt sich das Schild.</p>
+  <div class="sign-layout">
+    <form id="sign-form" class="sign-editor" method="get" action="{% url 'crates:signs' %}">
+      <label class="form-label" for="sign-head">Überschrift</label>
+      <textarea class="form-control" id="sign-head" name="h" rows="2" maxlength="{{ max_chars }}" autocomplete="off">{{ sign.head }}</textarea>
+      <label class="form-label" for="sign-text">Text</label>
+      <textarea class="form-control" id="sign-text" name="t" rows="4" maxlength="{{ max_chars }}" autocomplete="off">{{ sign.text }}</textarea>
+      <div class="sign-fields">
+        <label>Überschrift höchstens
+          <span class="sign-points"><input class="form-control" type="number" name="hs" value="{{ sign.head_pt }}" min="{{ min_pt }}" max="{{ max_pt }}" inputmode="numeric"> pt</span>
+        </label>
+        <label>Text höchstens
+          <span class="sign-points"><input class="form-control" type="number" name="ts" value="{{ sign.text_pt }}" min="{{ min_pt }}" max="{{ max_pt }}" inputmode="numeric"> pt</span>
+        </label>
+        <label>Schrift des Texts
+          <select class="form-select" name="tf">{% for value, name in text_fonts %}<option value="{{ value }}"{% if value == sign.text_font %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        </label>
+        <label>Format
+          <select class="form-select" name="f">{% for value, name in formats %}<option value="{{ value }}"{% if value == sign.format %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        </label>
+        <label>Farben
+          <select class="form-select" name="s">{% for value, name in schemes %}<option value="{{ value }}"{% if value == sign.scheme %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        </label>
+        <label>Logo
+          <select class="form-select" name="l">{% for value, name in logos %}<option value="{{ value }}"{% if value == sign.logo %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        </label>
+        <label>Farbe des Logos
+          <select class="form-select" name="lc">{% for value, name in logo_colors %}<option value="{{ value }}"{% if value == sign.logo_color %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        </label>
+        <label>Platz des Logos
+          <select class="form-select" name="p">{% for value, name in positions %}<option value="{{ value }}"{% if value == sign.position %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        </label>
+        <label>Deko
+          <select class="form-select" name="d">
+            <option value="">ohne</option>
+            {% for title, entries in deco %}<optgroup label="{{ title }}">
+              {% for value, name, mono in entries %}<option value="{{ value }}"{% if mono %} data-mono="1"{% endif %}{% if value == sign.deco %} selected{% endif %}>{{ name }}</option>{% endfor %}
+            </optgroup>{% endfor %}
+          </select>
+        </label>
+        <label class="sign-check"><input class="form-check-input" type="checkbox" name="b" value="1"{% if sign.frame %} checked{% endif %}> Rahmen um den Text</label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="sign-print">Druccen</button>
+        <a class="btn btn-secondary" href="{% url 'crates:signs' %}?h=&amp;t=">Leeren</a>
+      </div>
+    </form>
+    <div class="sign-stage" id="sign-stage">
+      <div class="sign-sheet" id="sign-sheet" data-assets="{% static 'crates/40c3/' %}">
+        <div class="sign-band"><div class="sign-slot left"></div><div class="sign-slot center"></div><div class="sign-slot right"></div></div>
+        <div class="sign-content"><div class="sign-inner"><div class="sign-head"></div><div class="sign-text"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ sign_config|json_script:"sign-config" }}
+<script src="{% static 'crates/sign.js' %}"></script>
+{% endblock %}

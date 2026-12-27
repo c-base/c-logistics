@@ -70,6 +70,7 @@ Die eckige Klammer ist nötig: ohne sie trifft `pkill -f` auch die eigene Shell,
   - `--width` unter 600 emuliert ein Telefon; für die Telefonansicht 390, für die breite 1300 (Standard).
   - `--base <adresse>` nimmt einen anderen Server als `http://127.0.0.1:8000` (siehe „Port 8000 gehört einem anderen Projekt“).
   - `--user <name>` meldet einen bestimmten Member an, sonst den ersten Superuser. Für Ansichten ohne Manager-Rechte einen Member ohne die Rolle nehmen.
+  - `--pdf <datei.pdf>` druckt die Seite zusätzlich als PDF, mit der Seitengrösse aus ihrem CSS und ohne die Option „Hintergrundgrafiken“ – so wie der Druckdialog sie zuerst zeigt. Für Druckansichten hinter dem Login wie `/signs/`; danach mit `pdfinfo` und `pdftoppm` Seitenzahl und Bild prüfen.
   - `--eval '<js>'` wertet vor dem Screenshot einen Ausdruck in der Seite aus und gibt ihn aus; `--wait <ms>` ist die Zeit bis dahin (Standard 2500).
   - Ausgegeben werden immer die Adresse, auf der der Browser steht, und `width: 390 of 390`. Ist die erste Zahl größer, läuft etwas seitlich über.
   - Der Screenshot zeigt nur den sichtbaren Ausschnitt; für weiter unten `--height` vergrößern.

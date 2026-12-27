@@ -9,6 +9,7 @@ from unittest import mock
 import csv
 import io
 import os
+import re
 import time
 import tempfile
 from pathlib import Path
@@ -20,6 +21,7 @@ from django.urls import reverse
 
 from reversion.models import Revision
 
+from . import signs
 from .history import revisions_of
 from .labels import EXTRA_LABELS, FONTS, extra_label, labels_ql_raster, nfc_logo, public_url, ql_raster, render_label
 from .models import Crate, CrateTemplate, CrateType, Item, Location, Photo, Tag, format_code
@@ -533,16 +535,19 @@ class CrateTests(TestCase):
         self.assertContains(listed, f'name="c" value="{self.crate.code}" checked')
 
     def test_menu_keeps_locations_tags_templates_and_labels_under_verwalten(self):
-        pages = {name: reverse(f'crates:{name}') for name in ('locations', 'tags', 'templates', 'extra-labels')}
+        pages = {name: reverse(f'crates:{name}') for name in ('locations', 'tags', 'templates', 'extra-labels', 'signs')}
         menu = self.client.get(reverse('crates:list'))
         self.assertContains(menu, 'data-bs-toggle="dropdown" aria-expanded="false">verwalten</button>')
         # everyone prints labels; the rest is kept by managers
         self.assertContains(menu, f'<a class="dropdown-item" href="{pages["extra-labels"]}">labels</a>')
+        self.assertContains(menu, f'<a class="dropdown-item" href="{pages["signs"]}">cigns</a>')
         for name in ('locations', 'tags', 'templates'):
             self.assertNotContains(menu, f'href="{pages[name]}"')
         self.make_manager()
         menu = self.client.get(reverse('crates:list'))
-        for name, label in (('locations', 'lagerorte'), ('tags', 'tags'), ('templates', 'vorlagen'), ('extra-labels', 'labels')):
+        for name, label in (
+            ('locations', 'lagerorte'), ('tags', 'tags'), ('templates', 'vorlagen'), ('extra-labels', 'labels'), ('signs', 'cigns'),
+        ):
             self.assertContains(menu, f'<a class="dropdown-item" href="{pages[name]}">{label}</a>')
             self.assertNotContains(menu, f'<a class="nav-link" href="{pages[name]}"')
 
@@ -1975,6 +1980,78 @@ class LabelSheetTests(TestCase):
 
 
 @override_settings(PUBLIC_BASE_URL='https://crates.c-base.org', LABEL_FONT='baijamjuree', LABEL_WIDTH_PX=696, PRINT_COPIES=2)
+class SignTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.member = get_user_model().objects.create_user('alice', password='pw')
+
+    def setUp(self):
+        self.client.force_login(self.member)
+        self.url = reverse('crates:signs')
+
+    def test_page_starts_with_the_example_and_the_dark_logo(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, '>Gaffer-Bar</textarea>')
+        self.assertContains(page, 'Do not use on walls!\nNicht an die Wände kleben!</textarea>')
+        self.assertContains(page, '@page { size: A4 landscape; margin: 0; }')
+        self.assertContains(page, 'name="hs" value="180"')
+        self.assertContains(page, 'name="ts" value="72"')
+        self.assertContains(page, '<option value="white" selected>')
+        self.assertContains(page, '<option value="logo" selected>')
+        self.assertContains(page, '<option value="br" selected>')
+        config = page.context['sign_config']
+        # on white the logo is 40C3_Logo_B.svg, and the file is there
+        self.assertEqual(config['logoFiles']['logo'] + config['schemes']['white']['logo'] + '.svg', '40C3_Logo_B.svg')
+        self.assertTrue((signs.ASSET_DIR / 'logos' / '40C3_Logo_B.svg').is_file())
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+    def test_every_offered_logo_font_and_decoration_exists(self):
+        for prefix in signs.LOGO_FILES.values():
+            for key in signs.PALETTE:
+                self.assertTrue((signs.ASSET_DIR / 'logos' / f'{prefix}{key}.svg').is_file(), f'{prefix}{key}')
+        for _, _, _, logo in signs.SCHEMES.values():
+            self.assertIn(logo, signs.PALETTE)
+        self.assertGreater(len(signs.DECO_KEYS), 60)
+        for key in signs.DECO_KEYS:
+            self.assertTrue((signs.ASSET_DIR / key).is_file(), key)
+        css = (signs.ASSET_DIR.parent / 'sign.css').read_text()
+        fonts = re.findall(r'url\("40c3/(fonts/[^"]+)"\)', css)
+        self.assertEqual(len(fonts), 4)
+        for font in fonts:
+            self.assertTrue((signs.ASSET_DIR / font).is_file(), font)
+
+    def test_address_describes_the_sign(self):
+        page = self.client.get(self.url, {
+            'h': 'T-Shirts\r\ndrucken', 't': 'Heute 18:30 Uhr', 'f': 'portrait', 's': 'dark', 'l': 'logotext', 'lc': '4',
+            'p': 'tc', 'd': 'citizens/bep.svg', 'b': '1', 'hs': '120', 'ts': '5000', 'tf': 'hack',
+        })
+        self.assertEqual(page.context['sign'], {
+            'head': 'T-Shirts\ndrucken', 'text': 'Heute 18:30 Uhr', 'format': 'portrait', 'scheme': 'dark', 'logo': 'logotext',
+            'logo_color': '4', 'position': 'tc', 'deco': 'citizens/bep.svg', 'frame': True, 'head_pt': 120, 'text_pt': 400,
+            'text_font': 'hack',
+        })
+        self.assertContains(page, '@page { size: A4 portrait; margin: 0; }')
+        self.assertContains(page, '<option value="citizens/bep.svg" selected>bep</option>')
+        self.assertContains(page, 'name="b" value="1" checked')
+
+    def test_unknown_values_fall_back_and_an_emptied_sign_stays_empty(self):
+        page = self.client.get(self.url, {
+            'h': '', 't': '', 'f': 'a3', 's': 'pink', 'l': 'x', 'lc': '12', 'p': 'zz', 'd': '../app.css', 'hs': 'gross', 'ts': '1',
+        })
+        sign = page.context['sign']
+        self.assertEqual((sign['head'], sign['text']), ('', ''))
+        self.assertEqual(
+            (sign['format'], sign['scheme'], sign['logo'], sign['logo_color'], sign['position'], sign['deco']),
+            ('landscape', 'white', 'logo', 'auto', 'br', ''),
+        )
+        self.assertEqual((sign['frame'], sign['head_pt'], sign['text_pt']), (False, 180, 12))
+        # markup typed into a sign stays text
+        page = self.client.get(self.url, {'h': '<script>alert(1)</script>'})
+        self.assertNotContains(page, '<script>alert(1)</script>')
+        self.assertContains(page, '&lt;script&gt;alert(1)&lt;/script&gt;</textarea>')
+
+
 class CopiesTests(TestCase):
     """As a rule every label and every card is needed twice."""
 

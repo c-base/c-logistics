@@ -11,6 +11,7 @@
 //   --wait <ms>       time between loading and the screenshot (default 2500)
 //   --eval <js>       expression evaluated in the page before the screenshot; its value is printed
 //   --video <file>    .y4m or .mjpeg shown by the fake camera (for /scan/)
+//   --pdf <file>      also print the page into this PDF, with the page size of its CSS (print views)
 //
 // Run from the project root. The login is a temporary session in the local
 // database, deleted again at the end. Needs Node 22 (built-in WebSocket).
@@ -23,7 +24,7 @@ for (let args = process.argv.slice(2), i = 0; i < args.length; i++) {
   if (args[i].startsWith('--')) options[args[i].slice(2)] = args[++i]; else rest.push(args[i]);
 }
 if (rest.length !== 2) {
-  console.error('usage: browser.js [--base url] [--user name] [--width px] [--height px] [--wait ms] [--eval js] [--video file] <url> <out.png>');
+  console.error('usage: browser.js [--base url] [--user name] [--width px] [--height px] [--wait ms] [--eval js] [--video file] [--pdf file] <url> <out.png>');
   process.exit(2);
 }
 const BASE = options.base || 'http://127.0.0.1:8000';
@@ -110,5 +111,9 @@ function cleanUp() {
   console.log('width:', await evaluate('document.documentElement.scrollWidth + " of " + innerWidth'));
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
+  if (options.pdf) {
+    const printed = await send('Page.printToPDF', { preferCSSPageSize: true, printBackground: false });
+    fs.writeFileSync(options.pdf, Buffer.from(printed.result.data, 'base64'));
+  }
   socket.close();
 })().then(() => { cleanUp(); process.exit(0); }, error => { console.error(error); cleanUp(); process.exit(1); });

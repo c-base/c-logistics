@@ -84,11 +84,12 @@
         <li class="nav-item dropdown">
           <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">verwalten</button>
           <ul class="dropdown-menu">
-            {# Locations, tags and templates are kept by managers; the labels are for everyone. #}
+            {# Locations, tags and templates are kept by managers; the labels and signs are for everyone. #}
             {% if user.is_manager %}<li><a class="dropdown-item" href="{% url 'crates:locations' %}">lagerorte</a></li>
             <li><a class="dropdown-item" href="{% url 'crates:tags' %}">tags</a></li>
             <li><a class="dropdown-item" href="{% url 'crates:templates' %}">vorlagen</a></li>{% endif %}
             <li><a class="dropdown-item" href="{% url 'crates:extra-labels' %}">labels</a></li>
+            <li><a class="dropdown-item" href="{% url 'crates:signs' %}">cigns</a></li>
           </ul>
         </li>
         {% if user.is_staff %}<li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">admin</a></li>{% endif %}
