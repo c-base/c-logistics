@@ -48,7 +48,8 @@
 .sign-head:not(:empty) + .sign-text:not(:empty) { margin-top: 0.5em; }
 
 @media print {
-  html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+  /* body is at least a screen high (app.css); in Firefox that is more than the sheet and gives an empty second page */
+  html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
   body::before, body::after, nav, .alert, .sign-page h1, .sign-intro, .sign-editor { display: none !important; }
   main.container { max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
   .sign-layout { display: block; }
