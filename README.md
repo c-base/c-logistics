@@ -184,7 +184,11 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   Congress – nach der Vorlage „Gaffer-Bar“ (A4 quer, 180 pt über 72 pt). Jede
   Zeile des Felds ist eine Zeile des Schilds; zu lange Zeilen schrumpfen, bis
   sie auf das Blatt passen. Wählbar sind Format, Farben, Logo und sein Platz,
-  ein Rahmen und ein Deko-Element aus dem Styleguide. Gedruckt wird aus dem
+  ein Rahmen und ein Deko-Element aus dem Styleguide. Dazu kommt auf Wunsch
+  ein QR-Code mit beliebigem Inhalt (Adresse oder Text), links, rechts, über
+  oder unter dem Text und in wählbarer Grösse; er ist immer dunkel auf Weiss
+  mit Ruhezone, damit er auf jedem Grund lesbar bleibt
+  (`/signs/qr.svg?c=…`). Gedruckt wird aus dem
   Browser („Druccen“; im Druckdialog Ränder „keine“, Skalierung 100 %), für
   den Schwarzweiss-Laser ist „Dunkel auf Weiss“ voreingestellt. Die Adresse
   der Seite beschreibt das Schild (`/signs/?h=Gaffer-Bar&t=…`) und lässt sich

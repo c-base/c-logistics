@@ -8,6 +8,8 @@ static/crates/40c3/README.txt.
 import re
 from pathlib import Path
 
+import qrcode
+
 ASSET_DIR = Path(__file__).resolve().parent / 'static' / 'crates' / '40c3'
 
 # sRGB palette of the styleguide: 0, A and B are the key colours.
@@ -34,6 +36,10 @@ POSITIONS = {
     'tr': 'oben rechts', 'tc': 'oben mittig', 'tl': 'oben links',
 }
 TEXT_FONTS = {'jersey': 'Jersey 10', 'hack': 'Hack', 'hack-bold': 'Hack Bold'}
+# where the QR code stands, seen from the text
+QR_POSITIONS = {'right': 'rechts vom Text', 'left': 'links vom Text', 'below': 'unter dem Text', 'above': 'über dem Text'}
+QR_MM, QR_MIN_MM, QR_MAX_MM = 60, 20, 180  # edge length including the quiet zone
+QR_MAX_CHARS = 500
 
 # Sizes as in the template the signs follow (A4 landscape, 180 pt over 72 pt);
 # longer lines shrink until they fit.
@@ -66,11 +72,15 @@ def _choice(value, choices, default):
     return value if value in choices else default
 
 
-def _points(value, default):
+def _number(value, default, lowest, highest):
     try:
-        return min(max(int(value), MIN_PT), MAX_PT)
+        return min(max(int(value), lowest), highest)
     except (TypeError, ValueError):
         return default
+
+
+def _points(value, default):
+    return _number(value, default, MIN_PT, MAX_PT)
 
 
 def _text(value):
@@ -95,7 +105,48 @@ def sign_from(params):
         'head_pt': _points(params.get('hs'), HEAD_PT),
         'text_pt': _points(params.get('ts'), TEXT_PT),
         'text_font': _choice(params.get('tf'), TEXT_FONTS, 'jersey'),
+        'qr': qr_content(params.get('q', '')),
+        'qr_position': _choice(params.get('qp'), QR_POSITIONS, 'right'),
+        'qr_mm': _number(params.get('qs'), QR_MM, QR_MIN_MM, QR_MAX_MM),
     }
+
+
+def qr_content(value):
+    """What a QR code on a sign says: one line, an address or any text."""
+    return ' '.join(value.split())[:QR_MAX_CHARS]
+
+
+def qr_svg(content):
+    """The QR code as an SVG, dark on white with its quiet zone, so that it reads on every ground.
+
+    Raises ValueError when there is nothing to encode or it does not fit into a QR code.
+    """
+    if not content:
+        raise ValueError('Der QR-Code hat keinen Inhalt.')
+    code = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=4)
+    code.add_data(content)
+    try:
+        code.make(fit=True)
+    except (qrcode.exceptions.DataOverflowError, ValueError) as error:  # the library raises either
+        raise ValueError('Der Inhalt ist zu lang für einen QR-Code.') from error
+    matrix = code.get_matrix()
+    # one rectangle for every run of dark modules in a row
+    runs = []
+    for y, row in enumerate(matrix):
+        x = 0
+        while x < len(row):
+            if row[x]:
+                start = x
+                while x < len(row) and row[x]:
+                    x += 1
+                runs.append(f'M{start} {y}h{x - start}v1h-{x - start}z')
+            else:
+                x += 1
+    size = len(matrix)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" shape-rendering="crispEdges">'
+        f'<rect width="{size}" height="{size}" fill="#fff"/><path fill="{PALETTE["B"]}" d="{"".join(runs)}"/></svg>'
+    )
 
 
 def sign_context(params):
@@ -108,6 +159,8 @@ def sign_context(params):
         'logo_colors': LOGO_COLORS.items(),
         'positions': POSITIONS.items(),
         'text_fonts': TEXT_FONTS.items(),
+        'qr_positions': QR_POSITIONS.items(),
+        'qr_min_mm': QR_MIN_MM, 'qr_max_mm': QR_MAX_MM, 'qr_max_chars': QR_MAX_CHARS,
         'deco': DECO,
         'min_pt': MIN_PT, 'max_pt': MAX_PT, 'max_chars': MAX_CHARS,
         # for sign.js: colours of the schemes and the names of the logo files

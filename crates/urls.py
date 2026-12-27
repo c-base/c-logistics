@@ -32,6 +32,7 @@ urlpatterns = [
     path('labels/', views.LabelSheetView.as_view(), name='labels'),
     path('labels/extra/', views.ExtraLabelsView.as_view(), name='extra-labels'),
     path('signs/', views.SignsView.as_view(), name='signs'),
+    path('signs/qr.svg', views.SignQrView.as_view(), name='sign-qr'),
     path('labels/extra/<slug:kind>.png', views.ExtraLabelView.as_view(), {'extension': 'png'}, name='extra-label'),
     path('labels/extra/<slug:kind>.bin', views.ExtraLabelView.as_view(), {'extension': 'bin'}, name='extra-label-ql'),
     path('members/search/', views.MemberSearchView.as_view(), name='member-search'),

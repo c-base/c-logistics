@@ -9,6 +9,7 @@ from unittest import mock
 import csv
 import io
 import os
+import qrcode
 import re
 import time
 import tempfile
@@ -2025,12 +2026,16 @@ class SignTests(TestCase):
         page = self.client.get(self.url, {
             'h': 'T-Shirts\r\ndrucken', 't': 'Heute 18:30 Uhr', 'f': 'portrait', 's': 'dark', 'l': 'logotext', 'lc': '4',
             'p': 'tc', 'd': 'citizens/bep.svg', 'b': '1', 'hs': '120', 'ts': '5000', 'tf': 'hack',
+            'q': ' https://c-base.org/ ', 'qp': 'below', 'qs': '45',
         })
         self.assertEqual(page.context['sign'], {
             'head': 'T-Shirts\ndrucken', 'text': 'Heute 18:30 Uhr', 'format': 'portrait', 'scheme': 'dark', 'logo': 'logotext',
             'logo_color': '4', 'position': 'tc', 'deco': 'citizens/bep.svg', 'frame': True, 'head_pt': 120, 'text_pt': 400,
-            'text_font': 'hack',
+            'text_font': 'hack', 'qr': 'https://c-base.org/', 'qr_position': 'below', 'qr_mm': 45,
         })
+        self.assertContains(page, 'name="q" value="https://c-base.org/"')
+        self.assertContains(page, '<option value="below" selected>')
+        self.assertContains(page, 'name="qs" value="45"')
         self.assertContains(page, '@page { size: A4 portrait; margin: 0; }')
         self.assertContains(page, '<option value="citizens/bep.svg" selected>bep</option>')
         self.assertContains(page, 'name="b" value="1" checked')
@@ -2046,10 +2051,40 @@ class SignTests(TestCase):
             ('landscape', 'white', 'logo', 'auto', 'br', ''),
         )
         self.assertEqual((sign['frame'], sign['head_pt'], sign['text_pt']), (False, 180, 12))
+        # no QR code unless asked for; its place and size have defaults and limits
+        self.assertEqual((sign['qr'], sign['qr_position'], sign['qr_mm']), ('', 'right', 60))
+        sign = self.client.get(self.url, {'q': 'x', 'qp': 'mitte', 'qs': '999'}).context['sign']
+        self.assertEqual((sign['qr'], sign['qr_position'], sign['qr_mm']), ('x', 'right', 180))
         # markup typed into a sign stays text
         page = self.client.get(self.url, {'h': '<script>alert(1)</script>'})
         self.assertNotContains(page, '<script>alert(1)</script>')
         self.assertContains(page, '&lt;script&gt;alert(1)&lt;/script&gt;</textarea>')
+
+
+    def test_qr_code_of_a_sign_comes_as_svg_and_says_what_was_typed(self):
+        url = reverse('crates:sign-qr')
+        response = self.client.get(url, {'c': ' https://c-base.org/ '})
+        self.assertEqual(response['Content-Type'], 'image/svg+xml')
+        image = response.content.decode()
+        code = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=4)
+        code.add_data('https://c-base.org/')
+        matrix = code.get_matrix()
+        size = len(matrix)
+        self.assertIn(f'viewBox="0 0 {size} {size}"', image)
+        self.assertIn(f'<rect width="{size}" height="{size}" fill="#fff"/>', image)
+        # dark modules exactly where the code has them: drawn back from the runs of the path
+        drawn = [[False] * size for _ in range(size)]
+        for x, y, width in re.findall(r'M(\d+) (\d+)h(\d+)v1', image):
+            for column in range(int(x), int(x) + int(width)):
+                drawn[int(y)][column] = True
+        self.assertEqual(drawn, matrix)
+        # nothing to encode, or more than a QR code holds
+        self.assertEqual(self.client.get(url).status_code, 400)
+        self.assertEqual(self.client.get(url, {'c': '   '}).status_code, 400)
+        with mock.patch.object(signs, 'QR_MAX_CHARS', 5000):
+            self.assertContains(self.client.get(url, {'c': 'x' * 4000}), 'zu lang', status_code=400)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
 
 
 class CopiesTests(TestCase):

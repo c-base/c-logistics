@@ -8,7 +8,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q
 from django.contrib import messages
-from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
 from django.urls import reverse, reverse_lazy
@@ -27,7 +27,7 @@ from members.models import Member
 
 from .models import DEV_NULL_CODE, Crate, CrateTemplate, Item, Location, Photo, Tag, normalize_code
 from .photos import PhotoError, card_tile
-from .signs import sign_context
+from .signs import qr_content, qr_svg, sign_context
 from .reminders import make_plan, send_reminders
 
 
@@ -758,6 +758,17 @@ class SignsView(LoginRequiredMixin, generic.TemplateView):
         context = super().get_context_data(**kwargs)
         context.update(sign_context(self.request.GET))
         return context
+
+
+class SignQrView(LoginRequiredMixin, generic.View):
+    """The QR code of a sign as an SVG: /signs/qr.svg?c=https://c-base.org"""
+
+    def get(self, request, *args, **kwargs):
+        try:
+            image = qr_svg(qr_content(request.GET.get('c', '')))
+        except ValueError as error:
+            return HttpResponseBadRequest(str(error), content_type='text/plain; charset=utf-8')
+        return HttpResponse(image, content_type='image/svg+xml')
 
 
 class MemberSearchView(LoginRequiredMixin, generic.View):

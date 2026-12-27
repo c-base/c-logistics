@@ -14,6 +14,8 @@
       <textarea class="form-control" id="sign-head" name="h" rows="2" maxlength="{{ max_chars }}" autocomplete="off">{{ sign.head }}</textarea>
       <label class="form-label" for="sign-text">Text</label>
       <textarea class="form-control" id="sign-text" name="t" rows="4" maxlength="{{ max_chars }}" autocomplete="off">{{ sign.text }}</textarea>
+      <label class="form-label" for="sign-qr">QR-Code</label>
+      <input class="form-control" id="sign-qr" type="text" name="q" value="{{ sign.qr }}" maxlength="{{ qr_max_chars }}" placeholder="Adresse oder Text, leer für keinen" autocomplete="off">
       <div class="sign-fields">
         <label>Überschrift höchstens
           <span class="sign-points"><input class="form-control" type="number" name="hs" value="{{ sign.head_pt }}" min="{{ min_pt }}" max="{{ max_pt }}" inputmode="numeric"> pt</span>
@@ -39,6 +41,12 @@
         <label>Platz des Logos
           <select class="form-select" name="p">{% for value, name in positions %}<option value="{{ value }}"{% if value == sign.position %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
         </label>
+        <label>Platz des QR-Codes
+          <select class="form-select" name="qp">{% for value, name in qr_positions %}<option value="{{ value }}"{% if value == sign.qr_position %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+        </label>
+        <label>Grösse des QR-Codes
+          <span class="sign-points"><input class="form-control" type="number" name="qs" value="{{ sign.qr_mm }}" min="{{ qr_min_mm }}" max="{{ qr_max_mm }}" inputmode="numeric"> mm</span>
+        </label>
         <label>Deko
           <select class="form-select" name="d">
             <option value="">ohne</option>
@@ -55,9 +63,9 @@
       </div>
     </form>
     <div class="sign-stage" id="sign-stage">
-      <div class="sign-sheet" id="sign-sheet" data-assets="{% static 'crates/40c3/' %}">
+      <div class="sign-sheet" id="sign-sheet" data-assets="{% static 'crates/40c3/' %}" data-qr="{% url 'crates:sign-qr' %}">
         <div class="sign-band"><div class="sign-slot left"></div><div class="sign-slot center"></div><div class="sign-slot right"></div></div>
-        <div class="sign-content"><div class="sign-inner"><div class="sign-head"></div><div class="sign-text"></div></div></div>
+        <div class="sign-content"><img class="sign-qr" alt="" hidden><div class="sign-textbox"><div class="sign-inner"><div class="sign-head"></div><div class="sign-text"></div></div></div></div>
       </div>
     </div>
   </div>

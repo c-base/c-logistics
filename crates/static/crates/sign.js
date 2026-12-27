@@ -10,6 +10,8 @@
   var band = sheet.querySelector('.sign-band');
   var slots = { left: band.querySelector('.left'), center: band.querySelector('.center'), right: band.querySelector('.right') };
   var content = sheet.querySelector('.sign-content');
+  var textbox = sheet.querySelector('.sign-textbox');
+  var qr = sheet.querySelector('.sign-qr');
   var inner = sheet.querySelector('.sign-inner');
   var head = sheet.querySelector('.sign-head');
   var text = sheet.querySelector('.sign-text');
@@ -52,12 +54,16 @@
     return width;
   }
 
-  function room() {
-    var style = getComputedStyle(content);
-    return {
-      width: content.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
-      height: content.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
-    };
+  // what the QR code leaves of the sheet
+  function room() { return { width: textbox.clientWidth, height: textbox.clientHeight }; }
+
+  // The picture of the QR code comes from the server; while typing, only once the content rests.
+  var qrTimer, qrShown = null;
+  function showQr(code) {
+    clearTimeout(qrTimer);
+    if (code === qrShown) return;
+    function load() { qrShown = code; qr.src = sheet.dataset.qr + '?c=' + encodeURIComponent(code); }
+    if (qrShown === null) load(); else qrTimer = setTimeout(load, 350);
   }
 
   // Every block as large as asked for, smaller only when its widest line or the whole text does not fit.
@@ -110,6 +116,15 @@
       places.forEach(function (place) { slots[place].appendChild(image(deco.value, className)); });
     }
     band.classList.toggle('empty', !config.logoFiles[logo] && !deco.value);
+
+    var code = value('q').trim();
+    content.className = 'sign-content' + (code ? ' qr-' + value('qp') : '');
+    qr.hidden = !code;
+    if (code) {
+      var edge = points('qs', 60);
+      qr.style.width = qr.style.height = edge + 'mm';
+      showQr(code);
+    }
 
     setLines(head, value('h'));
     setLines(text, value('t'));
