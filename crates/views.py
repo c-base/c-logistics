@@ -21,7 +21,7 @@ from django.views import generic
 from .forms import CrateForm, CrateTemplateForm, ItemForm
 from .history import Contents, recording, restore, revisions_of, snapshot
 from .labels import (
-    EXTRA_LABELS, FONTS, extra_label, extra_label_png, label_png, labels_pdf, labels_ql_raster, public_url, ql_raster,
+    EXTRA_LABELS, FONTS, TEXT_MAX_LENGTH, blank_label_png, clean_text, extra_label, extra_label_png, label_png, labels_pdf, labels_ql_raster, public_url, ql_raster,
 )
 from members.models import Member
 
@@ -691,27 +691,51 @@ class ExtraLabelsView(LoginRequiredMixin, generic.TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['kinds'] = [{'key': key, **spec} for key, spec in EXTRA_LABELS.items()]
+        context['kinds'] = [
+            {'key': key, **spec, 'text': extra_label_text(key, self.request)} for key, spec in EXTRA_LABELS.items()
+        ]
         context['max_count'] = self.max_count
+        context['max_length'] = TEXT_MAX_LENGTH
         return context
 
 
+def extra_label_text(kind, request):
+    """What an extra label says: its lines, the address of the member, or the text from ?text=…"""
+    spec = EXTRA_LABELS[kind]
+    source = spec.get('source')
+    if source == 'email':
+        # always the c-base address, also when the account carries another one
+        return f'{request.user.username}@{settings.MEMBER_EMAIL_DOMAIN}'
+    if source == 'text':
+        return clean_text(request.GET.get('text', ''))
+    return ' '.join(spec['lines'])
+
+
 class ExtraLabelView(LoginRequiredMixin, generic.View):
-    """One kind of extra label: the preview as PNG, or ?count=20 of them as a QL print file with cuts."""
+    """One kind of extra label: the preview as PNG, or ?count=20 of them as a QL print file with cuts.
+
+    The kind "custom" takes its text from ?text=…
+    """
 
     def get(self, request, *args, **kwargs):
         kind = kwargs['kind']
         if kind not in EXTRA_LABELS:
             raise Http404('Diese Art Label gibt es nicht.')
+        text = extra_label_text(kind, request)
         if kwargs['extension'] == 'png':
-            return HttpResponse(extra_label_png(kind), content_type='image/png')
+            # nothing typed yet, or only characters the font has no ink for: an empty strip
+            try:
+                image = extra_label_png(kind, text=text)
+            except ValueError:
+                image = blank_label_png()
+            return HttpResponse(image, content_type='image/png')
         try:
             count = int(request.GET.get('count', ''))
         except ValueError:
             count = 1
         count = min(max(count, 1), ExtraLabelsView.max_count)
         try:
-            data = ql_raster([extra_label(kind)] * count)
+            data = ql_raster([extra_label(kind, text=text)] * count)
         except ValueError as error:
             messages.error(request, str(error))
             return redirect('crates:extra-labels')

@@ -6,11 +6,15 @@
 {% for kind in kinds %}
 <div class="card transparent mb-2">
   <div class="card-body d-flex flex-wrap gap-3 align-items-start">
-    <img class="label-preview" src="{% url 'crates:extra-label' kind.key %}" alt="Label „{{ kind.lines|join:" " }}“">
+    <img class="label-preview" src="{% url 'crates:extra-label' kind.key %}" alt="{% if kind.text %}Label „{{ kind.text }}“{% else %}Vorschau des Labels{% endif %}"{% if kind.source == 'text' %} data-text-preview="{{ kind.key }}"{% endif %}>
     <div class="flex-grow-1" style="flex-basis: 14rem">
       <h2>{{ kind.title }}</h2>
       {% if kind.description %}<p>{{ kind.description }}</p>{% endif %}
+      {% if kind.source == 'email' %}<p><code>{{ kind.text }}</code></p>{% endif %}
       <form class="actions align-items-center" method="get" action="{% url 'crates:extra-label-ql' kind.key %}">
+        {% if kind.source == 'text' %}
+        <input class="form-control label-text" type="text" name="text" maxlength="{{ max_length }}" required placeholder="Text des Labels" aria-label="Text des Labels" autocomplete="off" data-text-for="{{ kind.key }}">
+        {% endif %}
         <label class="label-count" title="Wie viele Labels gedruckt werden">
           <input class="form-control" type="number" name="count" value="1" min="1" max="{{ max_count }}" inputmode="numeric" aria-label="Anzahl Labels „{{ kind.title }}“">×
         </label>
@@ -20,4 +24,14 @@
   </div>
 </div>
 {% endfor %}
+<script>
+  // The preview of a label with typed text follows the field.
+  document.querySelectorAll('[data-text-for]').forEach(function (field) {
+    var preview = document.querySelector('[data-text-preview="' + field.dataset.textFor + '"]');
+    var base = preview.getAttribute('src'), timer;
+    function show() { preview.src = base + '?text=' + encodeURIComponent(field.value); }
+    field.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(show, 250); });
+    if (field.value) show();
+  });
+</script>
 {% endblock %}

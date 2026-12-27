@@ -1858,6 +1858,49 @@ class LabelSheetTests(TestCase):
         # the three-line label keeps its size
         self.assertGreater(extra_label('property-of-c-base').height, 300)
 
+    def test_email_label_carries_the_c_base_address_of_the_member_who_prints(self):
+        member = get_user_model().objects.get(pk=self.client.session['_auth_user_id'])
+        get_user_model().objects.filter(pk=member.pk).update(email='privat@example.org')
+        address = f'{member.username}@c-base.org'
+        page = self.client.get(reverse('crates:extra-labels'))
+        self.assertContains(page, f'<code>{address}</code>')
+        self.assertNotContains(page, 'privat@example.org')
+        label = extra_label('email', text=address)
+        preview = self.client.get(reverse('crates:extra-label', args=['email']))
+        self.assertEqual(Image.open(io.BytesIO(preview.content)).size, label.size)
+        # ?text= does not change whose address it is
+        url = reverse('crates:extra-label-ql', args=['email'])
+        self.assertEqual(self.client.get(url, {'count': '2', 'text': 'bob@c-base.org'}).content, ql_raster([label] * 2))
+        with override_settings(MEMBER_EMAIL_DOMAIN='example.net'):
+            other = extra_label('email', text=f'{member.username}@example.net')
+            self.assertEqual(self.client.get(url).content, ql_raster([other]))
+
+    def test_custom_label_prints_the_typed_text_on_one_line(self):
+        page = self.client.get(reverse('crates:extra-labels'))
+        self.assertContains(page, 'name="text" maxlength="60" required')
+        self.assertContains(page, 'data-text-preview="custom"')
+        url = reverse('crates:extra-label-ql', args=['custom'])
+        response = self.client.get(url, {'count': '2', 'text': '  nicht   wegwerfen '})
+        self.assertIn('filename="custom-2x-ql700.bin"', response['Content-Disposition'])
+        label = extra_label('custom', text='nicht wegwerfen')
+        self.assertEqual(response.content, ql_raster([label] * 2))
+        ink = ImageOps.invert(label.convert('L'))
+        left, _, right, _ = ink.getbbox()
+        self.assertGreater(right - left, 696 * 0.88)
+        rows = [bool(ink.crop((0, y, 696, y + 1)).getbbox()) for y in range(label.height)]
+        self.assertEqual(sum(1 for above, below in zip(rows, rows[1:]) if above and not below), 1)
+        # a short text stops growing at 25 mm, a long one is cut to 60 characters
+        self.assertEqual(extra_label('custom', text='A').height, 295)
+        self.assertEqual(self.client.get(url, {'text': 'x' * 90}).content, ql_raster([extra_label('custom', text='x' * 60)]))
+        # without text there is nothing to print; the preview is an empty strip
+        for text in ('', '   '):
+            self.assertRedirects(self.client.get(url, {'text': text}), reverse('crates:extra-labels'))
+            preview = self.client.get(reverse('crates:extra-label', args=['custom']), {'text': text})
+            image = Image.open(io.BytesIO(preview.content))
+            self.assertEqual(image.width, 696)
+            self.assertIsNone(ImageOps.invert(image.convert('L')).getbbox())
+        self.assertContains(self.client.get(url, follow=True), 'Das Label hat keinen Text.')
+
     def test_extra_labels_page_offers_every_kind_with_a_number(self):
         page = self.client.get(reverse('crates:extra-labels'))
         self.assertContains(page, 'property of c-base e.V.')

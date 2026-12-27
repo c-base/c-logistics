@@ -228,7 +228,21 @@ EXTRA_LABELS = {
         'lines': ['property of c-base e.V.'],
         'height_mm': 10,
     },
+    # 'source' says where the one line of text comes from instead of 'lines':
+    # 'email' is the address of the member who prints, 'text' is typed into a field.
+    'email': {
+        'title': 'E-Mail-Adresse',
+        'description': 'Deine Adresse bei der c-base, für alles, was dir gehört.',
+        'source': 'email',
+    },
+    'custom': {
+        'title': 'Eigener Text',
+        'description': 'Eine Zeile freier Text; je länger, desto kleiner die Schrift.',
+        'source': 'text',
+    },
 }
+TEXT_MAX_LENGTH = 60     # characters of a typed text
+TEXT_MAX_HEIGHT_MM = 25  # printed height at most, so that a short text does not become a poster
 TEXT_MARGIN = 0.04       # margin around the text, as a fraction of the tape width
 TEXT_LINE_GAP = 0.12     # space between two lines, as a fraction of the line height
 
@@ -257,6 +271,8 @@ def render_text_label(lines, tape_px=None, font=None, height=None):
 
     probe = typeface.font(1000)
     widest = max(right - left for left, _, right, _ in boxes(probe))
+    if widest <= 0:
+        raise ValueError('Das Label hat keinen Text.')
     size = 1000 * (tape_px - 2 * margin) / widest
     if height:
         # A fixed height has no margin of its own: the feed around the print is white anyway.
@@ -284,17 +300,33 @@ def render_text_label(lines, tape_px=None, font=None, height=None):
     return image
 
 
-def extra_label(kind, font=None):
-    """The image of one of the EXTRA_LABELS."""
+def clean_text(text):
+    """A typed text as one line: whitespace collapsed, cut to TEXT_MAX_LENGTH."""
+    return ' '.join(text.split())[:TEXT_MAX_LENGTH].strip()
+
+
+def extra_label(kind, font=None, text=None):
+    """The image of one of the EXTRA_LABELS; `text` is the line of a kind with a 'source'."""
     spec = EXTRA_LABELS[kind]
+    if 'source' in spec:
+        if not text:
+            raise ValueError('Das Label hat keinen Text.')
+        image = render_text_label([text], font=font)
+        limit = round(TEXT_MAX_HEIGHT_MM / 25.4 * LABEL_DPI)
+        return image if image.height <= limit else render_text_label([text], font=font, height=limit)
     height = None
     if spec.get('height_mm'):
         height = round(spec['height_mm'] / 25.4 * LABEL_DPI) - 2 * QL_FEED_MARGIN
     return render_text_label(spec['lines'], font=font, height=height)
 
 
-def extra_label_png(kind):
-    return _png(extra_label(kind))
+def extra_label_png(kind, text=None):
+    return _png(extra_label(kind, text=text))
+
+
+def blank_label_png(tape_px=None):
+    """An empty strip of tape: the preview of a label whose text is not typed yet."""
+    return _png(Image.new('1', (tape_px or settings.LABEL_WIDTH_PX, 80), 1))
 
 
 # The printer cannot print on the first and last 3 mm of a label
