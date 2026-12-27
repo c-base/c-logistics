@@ -13,7 +13,7 @@
       {% if kind.source == 'email' %}<p><code>{{ kind.text }}</code></p>{% endif %}
       <form class="actions align-items-center" method="get" action="{% url 'crates:extra-label-ql' kind.key %}">
         {% if kind.source == 'text' %}
-        <input class="form-control label-text" type="text" name="text" maxlength="{{ max_length }}" required placeholder="Text des Labels" aria-label="Text des Labels" autocomplete="off" data-text-for="{{ kind.key }}">
+        <textarea class="form-control label-text" name="text" rows="3" maxlength="{{ max_length }}" required placeholder="Text des Labels, bis zu {{ max_lines }} Zeilen" aria-label="Text des Labels" autocomplete="off" data-text-for="{{ kind.key }}"></textarea>
         {% endif %}
         <label class="label-count" title="Wie viele Labels gedruckt werden">
           <input class="form-control" type="number" name="count" value="1" min="1" max="{{ max_count }}" inputmode="numeric" aria-label="Anzahl Labels „{{ kind.title }}“">×

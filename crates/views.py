@@ -21,7 +21,7 @@ from django.views import generic
 from .forms import CrateForm, CrateTemplateForm, ItemForm
 from .history import Contents, recording, restore, revisions_of, snapshot
 from .labels import (
-    EXTRA_LABELS, FONTS, TEXT_MAX_LENGTH, blank_label_png, clean_text, extra_label, extra_label_png, label_png, labels_pdf, labels_ql_raster, public_url, ql_raster,
+    EXTRA_LABELS, FONTS, TEXT_MAX_LENGTH, TEXT_MAX_LINES, blank_label_png, clean_text, extra_label, extra_label_png, label_png, labels_pdf, labels_ql_raster, public_url, ql_raster,
 )
 from members.models import Member
 
@@ -695,7 +695,8 @@ class ExtraLabelsView(LoginRequiredMixin, generic.TemplateView):
             {'key': key, **spec, 'text': extra_label_text(key, self.request)} for key, spec in EXTRA_LABELS.items()
         ]
         context['max_count'] = self.max_count
-        context['max_length'] = TEXT_MAX_LENGTH
+        context['max_length'] = (TEXT_MAX_LENGTH + 1) * TEXT_MAX_LINES
+        context['max_lines'] = TEXT_MAX_LINES
         return context
 
 
@@ -714,7 +715,7 @@ def extra_label_text(kind, request):
 class ExtraLabelView(LoginRequiredMixin, generic.View):
     """One kind of extra label: the preview as PNG, or ?count=20 of them as a QL print file with cuts.
 
-    The kind "custom" takes its text from ?text=…
+    The kind "custom" takes its text from ?text=…, one line of the label per line.
     """
 
     def get(self, request, *args, **kwargs):

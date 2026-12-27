@@ -1875,9 +1875,9 @@ class LabelSheetTests(TestCase):
             other = extra_label('email', text=f'{member.username}@example.net')
             self.assertEqual(self.client.get(url).content, ql_raster([other]))
 
-    def test_custom_label_prints_the_typed_text_on_one_line(self):
+    def test_custom_label_prints_the_typed_lines(self):
         page = self.client.get(reverse('crates:extra-labels'))
-        self.assertContains(page, 'name="text" maxlength="60" required')
+        self.assertContains(page, '<textarea class="form-control label-text" name="text" rows="3" maxlength="488" required')
         self.assertContains(page, 'data-text-preview="custom"')
         url = reverse('crates:extra-label-ql', args=['custom'])
         response = self.client.get(url, {'count': '2', 'text': '  nicht   wegwerfen '})
@@ -1889,9 +1889,22 @@ class LabelSheetTests(TestCase):
         self.assertGreater(right - left, 696 * 0.88)
         rows = [bool(ink.crop((0, y, 696, y + 1)).getbbox()) for y in range(label.height)]
         self.assertEqual(sum(1 for above, below in zip(rows, rows[1:]) if above and not below), 1)
-        # a short text stops growing at 25 mm, a long one is cut to 60 characters
+        # every typed line is a line of the label, as the browser sends them; empty ones are left out
+        typed = self.client.get(url, {'text': 'nicht\r\n\r\n  weg-  \r\nwerfen\r\n'})
+        three = extra_label('custom', text='nicht\nweg-\nwerfen')
+        self.assertEqual(typed.content, ql_raster([three]))
+        ink = ImageOps.invert(three.convert('L'))
+        rows = [bool(ink.crop((0, y, 696, y + 1)).getbbox()) for y in range(three.height)]
+        self.assertEqual(sum(1 for above, below in zip(rows, rows[1:]) if above and not below), 3)
+        preview = self.client.get(reverse('crates:extra-label', args=['custom']), {'text': 'nicht\nweg-\nwerfen'})
+        self.assertEqual(Image.open(io.BytesIO(preview.content)).size, three.size)
+        # a short text stops growing at 25 mm plus 15 mm for every further line
         self.assertEqual(extra_label('custom', text='A').height, 295)
+        self.assertEqual(extra_label('custom', text='A\nB').height, 472)
+        # a long line is cut to 60 characters, more than 8 lines are left out
         self.assertEqual(self.client.get(url, {'text': 'x' * 90}).content, ql_raster([extra_label('custom', text='x' * 60)]))
+        many = self.client.get(url, {'text': '\n'.join(f'zeile {number}' for number in range(12))})
+        self.assertEqual(many.content, ql_raster([extra_label('custom', text='\n'.join(f'zeile {n}' for n in range(8)))]))
         # without text there is nothing to print; the preview is an empty strip
         for text in ('', '   '):
             self.assertRedirects(self.client.get(url, {'text': text}), reverse('crates:extra-labels'))

@@ -228,8 +228,8 @@ EXTRA_LABELS = {
         'lines': ['property of c-base e.V.'],
         'height_mm': 10,
     },
-    # 'source' says where the one line of text comes from instead of 'lines':
-    # 'email' is the address of the member who prints, 'text' is typed into a field.
+    # 'source' says where the text comes from instead of 'lines': 'email' is the
+    # address of the member who prints, 'text' is typed into a field, line by line.
     'email': {
         'title': 'E-Mail-Adresse',
         'description': 'Deine Adresse bei der c-base, für alles, was dir gehört.',
@@ -237,12 +237,16 @@ EXTRA_LABELS = {
     },
     'custom': {
         'title': 'Eigener Text',
-        'description': 'Eine Zeile freier Text; je länger, desto kleiner die Schrift.',
+        'description': 'Freier Text, auch über mehrere Zeilen; die längste Zeile bestimmt die Schriftgröße.',
         'source': 'text',
     },
 }
-TEXT_MAX_LENGTH = 60     # characters of a typed text
-TEXT_MAX_HEIGHT_MM = 25  # printed height at most, so that a short text does not become a poster
+TEXT_MAX_LENGTH = 60     # characters of a typed line
+TEXT_MAX_LINES = 8       # lines of a typed text
+# Printed height at most, so that a short text does not become a poster:
+# this much for one line and for every further one.
+TEXT_MAX_HEIGHT_MM = 25
+TEXT_MAX_LINE_MM = 15
 TEXT_MARGIN = 0.04       # margin around the text, as a fraction of the tape width
 TEXT_LINE_GAP = 0.12     # space between two lines, as a fraction of the line height
 
@@ -301,19 +305,22 @@ def render_text_label(lines, tape_px=None, font=None, height=None):
 
 
 def clean_text(text):
-    """A typed text as one line: whitespace collapsed, cut to TEXT_MAX_LENGTH."""
-    return ' '.join(text.split())[:TEXT_MAX_LENGTH].strip()
+    """A typed text, its lines joined by "\\n": whitespace collapsed, empty lines dropped,
+    every line cut to TEXT_MAX_LENGTH, at most TEXT_MAX_LINES of them."""
+    lines = [' '.join(line.split())[:TEXT_MAX_LENGTH].strip() for line in text.splitlines()]
+    return '\n'.join([line for line in lines if line][:TEXT_MAX_LINES])
 
 
 def extra_label(kind, font=None, text=None):
-    """The image of one of the EXTRA_LABELS; `text` is the line of a kind with a 'source'."""
+    """The image of one of the EXTRA_LABELS; `text` are the lines of a kind with a 'source'."""
     spec = EXTRA_LABELS[kind]
     if 'source' in spec:
         if not text:
             raise ValueError('Das Label hat keinen Text.')
-        image = render_text_label([text], font=font)
-        limit = round(TEXT_MAX_HEIGHT_MM / 25.4 * LABEL_DPI)
-        return image if image.height <= limit else render_text_label([text], font=font, height=limit)
+        lines = text.split('\n')
+        image = render_text_label(lines, font=font)
+        limit = round((TEXT_MAX_HEIGHT_MM + TEXT_MAX_LINE_MM * (len(lines) - 1)) / 25.4 * LABEL_DPI)
+        return image if image.height <= limit else render_text_label(lines, font=font, height=limit)
     height = None
     if spec.get('height_mm'):
         height = round(spec['height_mm'] / 25.4 * LABEL_DPI) - 2 * QL_FEED_MARGIN

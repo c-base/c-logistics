@@ -173,9 +173,10 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   Vorschub vor und nach dem Druck. Zwei Arten haben eine Zeile, die nicht
   feststeht: `email` trägt die Adresse des angemeldeten Mitglieds
   (`<username>@c-base.org`, die Domain aus `MEMBER_EMAIL_DOMAIN`), `custom`
-  einen Text aus dem Eingabefeld (`/labels/extra/custom.bin?text=…&count=5`,
-  bis 60 Zeichen). Die Schrift füllt die Bandbreite, bedruckt wird höchstens
-  25 mm hoch. Eine weitere Art ist ein Eintrag in
+  einen Text aus dem Eingabefeld (`/labels/extra/custom.bin?text=…&count=5`),
+  jede Zeile des Felds eine Zeile des Labels, bis zu 8 Zeilen mit je 60
+  Zeichen. Die längste Zeile füllt die Bandbreite; bedruckt wird höchstens
+  25 mm hoch, mit jeder weiteren Zeile 15 mm mehr. Eine weitere Art ist ein Eintrag in
   `EXTRA_LABELS` in `crates/labels.py`; `height_mm` legt dort die Höhe des
   abgeschnittenen Labels fest, ohne die Angabe richtet sie sich nach dem Text.
 - `PUBLIC_BASE_URL` (Umgebungsvariable) legt die Adresse fest, die in QR-Code
