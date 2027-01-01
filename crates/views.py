@@ -1176,6 +1176,25 @@ class CrateMoveView(LoginRequiredMixin, CrateLookupMixin, generic.DetailView):
         return redirect(target)
 
 
+class CrateEmptyView(LoginRequiredMixin, CrateLookupMixin, generic.View):
+    """Empties a crate: items, photos and tags go, status:empty is set (see Crate.empty)."""
+
+    def post(self, request, *args, **kwargs):
+        crate = get_object_or_404(Crate, code=normalize_code(kwargs['code']))
+        try:
+            with recording(request.user, 'Geleert: Inhalt, Fotos und Tags entfernt, status:empty gesetzt', crate) as change:
+                if not crate.empty():
+                    change.nothing()
+        except ValueError as error:
+            messages.error(request, str(error))
+            return redirect(crate)
+        if change.happened:
+            messages.success(request, f'{crate.code} ist geleert. Der Stand davor steht im Verlauf.')
+        else:
+            messages.info(request, f'{crate.code} war schon leer.')
+        return redirect(crate)
+
+
 class CrateHistoryView(LoginRequiredMixin, CrateLookupMixin, generic.DetailView):
     """Who changed the crate when: /<ID>/history/"""
 

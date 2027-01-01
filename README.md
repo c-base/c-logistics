@@ -59,6 +59,11 @@ Django-App zum Verwalten von c-base cargo crates mit NFC-Tags und gedruckten Lab
   Bemerkung, Inhalt und Fotos; es geht nichts verloren, und derselbe Umzug
   noch einmal macht ihn rückgängig. ID und Typ bleiben bei der jeweiligen
   Kiste. `0000` nimmt an keinem Umzug teil.
+- Leeren: „Leeren“ auf der Seite einer Crate nimmt nach einer Rückfrage alle
+  Positionen, Fotos und Tags heraus und setzt das Tag `status:empty` (es wird
+  bei Bedarf angelegt). Bezeichnung, Beschreibung, Verantwortliche, Lagerort
+  und „Needs attention“ bleiben. Der Stand davor steht im Verlauf und lässt
+  sich dort wiederherstellen. `0000` lässt sich nicht leeren.
 - Verlauf: Jede Änderung an einer Crate wird mit Zeitpunkt, Member und einer
   kurzen Notiz aufgezeichnet (django-reversion) – Angaben, Positionen, Fotos,
   Tags, Umzüge. Unten auf der Seite der Crate führt „Verlauf“ nach

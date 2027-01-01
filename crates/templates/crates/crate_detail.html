@@ -18,6 +18,12 @@
     <a class="btn btn-secondary" href="{% url 'crates:update' crate.code %}" data-hotkey="e" title="Bearbeiten (Taste E)" aria-label="Bearbeiten">{% include "crates/icons/pencil.svg" %}<span class="btn-text">Bearbeiten</span></a>
     {# same camera input as "Foto aufnehmen" in the photo section below #}
     <label class="btn btn-secondary" for="photo-capture" title="Foto aufnehmen" aria-label="Foto aufnehmen">{% include "crates/icons/camera.svg" %}<span class="btn-text">Foto</span></label>
+    {% if crate.code != '0000' %}
+    <form method="post" action="{% url 'crates:empty' crate.code %}"
+          onsubmit="return confirm('{{ crate.code }} leeren? Inhalt, Fotos und Tags werden entfernt, das Tag status:empty wird gesetzt.')">
+      {% csrf_token %}<button class="btn btn-secondary" title="Inhalt, Fotos und Tags entfernen, status:empty setzen">Leeren</button>
+    </form>
+    {% endif %}
     {% if user.is_manager and crate.code != '0000' %}<a class="btn btn-secondary" href="{% url 'crates:create' %}?from={{ crate.code }}" data-hotkey="c" title="Neue Crate mit denselben Angaben anlegen (Taste C)">Clonen</a>{% endif %}
   </div>
 </div>

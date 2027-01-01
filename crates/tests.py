@@ -1437,6 +1437,53 @@ class PhotoTests(TestCase):
         call_command('purge_photo_files', stdout=io.StringIO())
         self.assertEqual(self.files(), [])
 
+    def test_emptying_takes_out_items_photos_and_tags_and_sets_status_empty(self):
+        crate = self.crate
+        location = Location.objects.create(name='Lager')
+        Crate.objects.filter(pk=crate.pk).update(location=location, description='bunt gemischt')
+        crate.responsible.add(self.member)
+        Item.objects.create(crate=crate, name='HDMI-Kabel', quantity=4)
+        crate.tags.add(Tag.objects.create(scope='eva', value='40c3'), Tag.objects.create(scope='status', value='verladen'))
+        self.client.post(self.upload_url, {'images': photo_upload()})
+        url = reverse('crates:empty', args=[crate.code])
+        page = self.client.get(crate.get_absolute_url())
+        self.assertContains(page, f'action="{url}"')
+        self.assertEqual(self.client.get(url).status_code, 405)
+
+        response = self.client.post(url, follow=True)
+        self.assertRedirects(response, crate.get_absolute_url())
+        self.assertContains(response, f'{crate.code} ist geleert.')
+        crate.refresh_from_db()
+        self.assertFalse(crate.has_contents)
+        self.assertEqual([str(tag) for tag in crate.tags.all()], ['status:empty'])
+        # the box itself stays as it is
+        self.assertEqual((crate.name, crate.description, crate.location), ('Kabelkiste', 'bunt gemischt', location))
+        self.assertEqual(list(crate.responsible.all()), [self.member])
+        # the files stay for the history, which leads back to the state before
+        self.assertEqual(len(self.files()), 2)
+        newest, before = revisions_of(crate)[:2]
+        self.assertEqual(newest.comment, 'Geleert: Inhalt, Fotos und Tags entfernt, status:empty gesetzt')
+        self.assertEqual(newest.user, self.member)
+        self.client.post(reverse('crates:revision', args=[crate.code, before.pk]))
+        self.assertEqual(crate.items.count(), 1)
+        self.assertEqual(crate.photos.count(), 1)
+        self.assertEqual([str(tag) for tag in crate.tags.all()], ['eva:40c3', 'status:verladen'])
+
+        # an empty crate is left alone: no entry in the history
+        self.client.post(url)
+        count = revisions_of(crate).count()
+        self.assertContains(self.client.post(url, follow=True), f'{crate.code} war schon leer.')
+        self.assertEqual(revisions_of(crate).count(), count)
+
+    def test_dev_null_is_not_emptied(self):
+        bin = Crate.objects.get(code='0000')
+        Item.objects.create(crate=bin, name='Schrott')
+        self.assertNotContains(self.client.get(bin.get_absolute_url()), reverse('crates:empty', args=['0000']))
+        response = self.client.post(reverse('crates:empty', args=['0000']), follow=True)
+        self.assertContains(response, 'lässt sich nicht leeren')
+        self.assertEqual(bin.items.count(), 1)
+        self.assertFalse(bin.tags.exists())
+
     def test_clearing_up_keeps_the_files_of_photos_that_are_on_a_crate(self):
         self.client.post(self.upload_url, {'images': photo_upload()})
         Revision.objects.all().delete()

@@ -211,6 +211,8 @@ p.attention-note { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px sol
 
 /* Buttons next to the heading of the detail view */
 .page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* A button that posts a form ("Leeren") lines up like the links beside it */
+.page-actions form { display: contents; }
 /* A button stretched to the height of a two-line neighbour keeps its label in the middle.
    <button> centres by itself; links and labels styled as buttons do not. */
 .btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
@@ -390,9 +392,9 @@ a.shot:hover { border-color: var(--cl-primary); }
   .card dd { margin-bottom: 0; font-size: 1.1rem; }
   h1, .h1 { font-size: 1.75rem; }
   h2, .h2 { font-size: 1.35rem; }
-  /* Buttons of the detail view: one row, sharing the full width */
-  .page-actions { flex: 1 1 100%; flex-wrap: nowrap; }
-  .page-actions .btn { flex: 1 1 0; }
+  /* Buttons of the detail view: sharing the full width, in a second row if one is not enough */
+  .page-actions { flex: 1 1 100%; }
+  .page-actions .btn { flex: 1 1 auto; }
   /* below 16 px the mobile browser zooms into the field when it is tapped */
   .form-control, .form-select { font-size: 16px; }
   .actions > * { flex: 1 1 8rem; }

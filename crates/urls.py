@@ -54,6 +54,7 @@ urlpatterns = [
     path('<hex:code>/card/', views.CrateCardView.as_view(), name='card'),
     path('<hex:code>/edit/', views.CrateUpdateView.as_view(), name='update'),
     path('<hex:code>/move/', views.CrateMoveView.as_view(), name='move'),
+    path('<hex:code>/empty/', views.CrateEmptyView.as_view(), name='empty'),
     path('<hex:code>/history/', views.CrateHistoryView.as_view(), name='history'),
     path('<hex:code>/history/<int:revision>/', views.CrateRevisionView.as_view(), name='revision'),
     path('<hex:code>/history/<int:revision>/pic/<int:pk>.jpg', views.RevisionPhotoView.as_view(), {'variant': 'image'}, name='revision-photo'),

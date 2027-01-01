@@ -250,6 +250,29 @@ class Crate(models.Model):
     def has_contents(self):
         return self.items.exists() or self.photos.exists()
 
+    EMPTY_TAG = ('status', 'empty')
+
+    def empty(self):
+        """Takes out what the crate holds: items, photos and tags go, status:empty is set.
+
+        Name, description, responsible members and location stay: the box is still
+        there. Returns whether anything changed. The photo files stay in place for
+        the history, as with a single deleted photo.
+        """
+        if self.is_dev_null:
+            raise ValueError(f'{DEV_NULL_CODE} ist /dev/null und lässt sich nicht leeren.')
+        scope, value = self.EMPTY_TAG
+        tag = Tag.objects.get_or_create(scope=scope, value=value)[0]
+        if not self.has_contents and list(self.tags.all()) == [tag]:
+            return False
+        with transaction.atomic():
+            self.items.all().delete()
+            self.photos.all().delete()
+            self.tags.set([tag])
+            # counts as a change of the crate: "Zuletzt geändert"
+            self.save()
+        return True
+
     # What makes up the contents and changes boxes on a move. ID and type
     # belong to the box itself and stay where they are.
     CONTENT_FIELDS = ('name', 'description', 'location', 'needs_attention', 'attention_note', 'attention_reminded_at')
